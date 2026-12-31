@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FoundGrasp</title>
   <meta name="description" content="FoundGrasp: 6-DoF Grasping Across Sensors and Datasets via Foundation Features and Local Geometry Completion">
-  <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="static/css/index.css">
+  <meta name="robots" content="noindex">  <link rel="stylesheet" href="static/css/index.css">
 </head>
 <body>
 <main>
@@ -16,41 +15,50 @@
     <p class="subtitle">6-DoF Grasping Across Sensors and Datasets via Foundation Features and Local Geometry Completion</p>
     <p class="authors"><span>Seunghyeok Back<sup>1*</sup>,</span> <span>Raeyoung Kang<sup>2</sup>,</span> <span>Daehyeon Kim<sup>1</sup>,</span> <span>Doo-Yeol Koh<sup>1</sup>,</span> <span>Jeong-Jung Kim<sup>1</sup>,</span> <span>Chang-Hyun Kim<sup>1</sup>,</span> <span>Taeyeop Lee<sup>3</sup>,</span> <span>Kyoobin Lee<sup>2</sup>,</span> <span>Kang-Won Lee<sup>1*</sup></span></p>
     <p class="affiliations"><span><sup>1</sup>KIMM</span> <span><sup>2</sup>GIST</span> <span><sup>3</sup>KIST</span> <span><sup>*</sup>Corresponding authors</span></p>
-    <div class="wide row">
-      <figure><img src="static/images/grasps_training_foundgrasp.webp" alt="Grasps detected by FoundGrasp, training sensor"><figcaption>Training sensor (RealSense)</figcaption></figure><figure><img src="static/images/grasps_sensor_foundgrasp.webp" alt="Grasps detected by FoundGrasp, unseen sensor"><figcaption>Unseen sensor (Kinect)</figcaption></figure><figure><img src="static/images/grasps_dataset_foundgrasp.webp" alt="Grasps detected by FoundGrasp, unseen dataset"><figcaption>Unseen dataset (GraspClutter6D)</figcaption></figure>
+    <div class="wide replay" id="replay">
+      <div class="bar"><div class="sets" role="group" aria-label="Object set"><button type="button" data-set="household" aria-pressed="true">Household<span> objects</span></button><button type="button" data-set="industrial" aria-pressed="false">Industrial<span> objects</span></button><button type="button" data-set="adversarial" aria-pressed="false">Adversarial<span> objects</span></button></div><label><input type="checkbox" id="replay-all"> Show up to 30 detected grasps</label></div>
+      <div class="two">
+        <figure><img id="replay-image" src="static/data/household/01.webp" width="1104" height="720" alt="Pile of objects in the pick bin, seen by the wrist camera of the robot"><figcaption>Recorded RGB-D view of the wrist camera</figcaption></figure>
+        <figure><canvas tabindex="0" role="img" aria-label="Measured 3D geometry and the grasp executed by the robot. Drag or use the arrow keys to rotate."></canvas><figcaption>Measured geometry (dark: missing) and executed grasp. Drag to rotate.</figcaption></figure>
+      </div>
+      <div class="bar"><div class="attempts"><button type="button" id="replay-play">Play</button><span>Attempt</span><div id="replay-attempts" role="group" aria-label="Attempt"></div></div><span id="replay-result"></span></div>
     </div>
+    <p class="lead">FoundGrasp detects 6-DoF grasps in clutter from a single RGB-D view. Trained on a single sensor and dataset, it generalizes without fine-tuning to an unseen sensor, an unseen dataset, simulated scenes, and a real robot.</p>
   </header>
 
   <section class="abstract">
     <h2>Abstract</h2>
-    <p>Six-degree-of-freedom (6-DoF) grasp detectors typically learn features only from limited grasp data, restricting their generalization to unseen sensors and datasets. Vision foundation models learn generalizable features from large-scale image collections, but these features lack the metric 3D geometry required for grasping. To bridge this gap, we propose FoundGrasp, which conditions foundation features on measured 3D geometry to detect 6-DoF grasps and refine them through local geometry completion from a single RGB-D view. For detection, grasp adapters attached to a frozen foundation model add measured 3D geometry to its features, and a continuous 6-DoF grasp map is regressed directly from the resulting geometry-conditioned foundation features. For refinement, local geometry completion reuses geometry-conditioned foundation features to reconstruct the surfaces around each grasp, including occluded ones, and updates its width, depth, and score for stable, collision-free grasping. Trained on a single sensor and dataset, FoundGrasp outperforms all baselines on an unseen sensor and achieves 1.8 times the average precision of the best baseline on an unseen dataset. On a real robot, it achieves a grasp success rate of 73.5% and a declutter rate of 94.3% in cluttered piles of unseen objects, compared with 63.0% and 89.3% for AnyGrasp, the best baseline.</p>
+    <p>Six-degree-of-freedom (6-DoF) grasp detectors typically learn features only from limited grasp data, restricting their generalization to unseen sensors and datasets. Vision foundation models learn generalizable features from large-scale image collections, but these features are computed from RGB images alone, whereas 6-DoF grasping requires metric 3D geometry. To bridge this gap, we propose FoundGrasp, which conditions foundation features on measured 3D geometry to detect 6-DoF grasps and refine them through local geometry completion from a single RGB-D view. We add measured 3D geometry to the features of a frozen foundation model through grasp adapters and detect grasps by regressing a continuous 6-DoF grasp map directly from the resulting geometry-conditioned foundation features. Since a single view misses occluded surfaces, local geometry completion reuses these features to reconstruct the surfaces around each detected grasp and refine the grasp width, depth, and score for stable, collision-free grasping. Trained on a single sensor and dataset, FoundGrasp outperforms all baselines on an unseen sensor and achieves 1.8 times the average precision of the best baseline on an unseen dataset. On a real robot, it achieves a mean grasp success rate of 73.5% in cluttered piles of unseen household, industrial, and adversarial objects, compared with 63.8% for AnyGrasp, the best baseline.</p>
   </section>
 
   <section>
     <h2>Method</h2>
-    <h3 style="margin-top: 0">Geometry-conditioned foundation features</h3>
-    <p>A grasp adapter is attached to every transformer block of a frozen vision foundation model. It adds geometry features, encoded from the measured 3D points, so that the pretrained layers process image and geometry jointly.</p>
-    <figure class="wide"><img src="static/images/method.webp" alt="FoundGrasp detects grasps with geometry-conditioned foundation features and refines them with local geometry completion" loading="lazy"></figure>
+    <h3 class="first">Geometry-conditioned foundation features</h3>
+    <p>A grasp adapter in every transformer block of a frozen vision foundation model adds geometry features, encoded from the measured 3D points. The model thus receives the metric 3D geometry required for 6-DoF grasping while preserving its generalizable features.</p>
+    <figure class="wide scroll"><img src="static/images/method.webp" alt="FoundGrasp detects grasps with geometry-conditioned foundation features and refines them with local geometry completion" loading="lazy"></figure>
 
-    <div class="wide beside">
-      <div>
-        <h3>Continuous 6-DoF grasp map</h3>
-        <p>Grasp detection is formulated as pixel-wise regression. At each pixel, the grasp map contains one grasp, defined relative to the measured 3D point of the pixel. The approach direction, gripper direction, depth, width, and quality of the grasp are all regressed as continuous values.</p>
+    <div id="grasp-map">
+      <div class="wide beside">
+        <div>
+          <h3>Continuous 6-DoF grasp map</h3>
+          <p>The features are defined on the 2D image grid. The grasp map represents 6-DoF grasps on this grid: each pixel has one grasp, defined relative to its measured 3D point by five continuous values. Grasp detection thus reduces to pixel-wise regression for the entire scene.</p>
+          <p class="hint">Point at an object to see the grasp of that pixel.</p>
+        </div>
+        <figure class="view"><img src="static/images/map_image.webp" alt="RGB-D view with the grasp of the selected pixel" loading="lazy"><canvas></canvas></figure>
       </div>
-      <figure><img src="static/images/grasp.webp" alt="A grasp defined by its approach direction, gripper direction, depth, and width at one 3D point" loading="lazy"></figure>
-    </div>
-    <div class="wide maps">
-      <figure><img src="static/images/map_image.webp" alt="RGB-D view" loading="lazy"><figcaption>RGB-D view</figcaption></figure><figure><img src="static/images/map_approach.webp" alt="Approach direction" loading="lazy"><figcaption>Approach direction</figcaption></figure><figure><img src="static/images/map_closing.webp" alt="Gripper direction" loading="lazy"><figcaption>Gripper direction</figcaption></figure><figure><img src="static/images/map_depth.webp" alt="Grasp depth" loading="lazy"><figcaption>Grasp depth</figcaption></figure><figure><img src="static/images/map_width.webp" alt="Grasp width" loading="lazy"><figcaption>Grasp width</figcaption></figure><figure><img src="static/images/map_quality.webp" alt="Grasp quality" loading="lazy"><figcaption>Grasp quality</figcaption></figure>
+      <div class="wide maps">
+        <figure><div class="view"><img src="static/images/map_approach.webp" alt="Map of the approach direction" loading="lazy"><i class="dot"></i></div><figcaption>Approach direction<output data-value="approach">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_closing.webp" alt="Map of the gripper direction" loading="lazy"><i class="dot"></i></div><figcaption>Gripper direction<output data-value="gripper">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_depth.webp" alt="Map of the grasp depth" loading="lazy"><i class="dot"></i></div><figcaption>Grasp depth<output data-value="depth">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_width.webp" alt="Map of the grasp width" loading="lazy"><i class="dot"></i></div><figcaption>Grasp width<output data-value="width">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_quality.webp" alt="Map of the grasp score" loading="lazy"><i class="dot"></i></div><figcaption>Grasp score<output data-value="score">&nbsp;</output></figcaption></figure>
+      </div>
     </div>
 
     <div class="wide beside">
       <div>
         <h3>Local geometry completion</h3>
-        <p>A single view measures only the surfaces facing the camera, whereas a parallel-jaw gripper closes on opposite sides of an object. A local completion net therefore reconstructs the surfaces around each detected grasp, including occluded ones, from the measured 3D geometry and the geometry-conditioned foundation features. On the completed geometry, a collision head and a force-closure head evaluate the grasp to update its width, depth, and score.</p>
+        <p>A single view measures only the visible surfaces, whereas the gripper closes on opposite sides of an object. A local completion net reuses the features to reconstruct the surfaces around each detected grasp, including occluded ones. On the completed geometry, a collision head and a force-closure head predict collisions and force closure to refine the width, depth, and score of the grasp.</p>
       </div>
       <div class="pair">
         <figure><img src="static/images/completion_detected.webp" alt="A detected grasp that is too narrow" loading="lazy"><figcaption>Detected grasp: too narrow, in collision</figcaption></figure>
-        <figure><img src="static/images/completion_refined.webp" alt="The refined grasp on the completed geometry" loading="lazy"><figcaption>Refined grasp: wider and deeper, collision-free (blue: completed geometry)</figcaption></figure>
+        <figure><img src="static/images/completion_refined.webp" alt="The refined grasp on the completed geometry" loading="lazy"><figcaption>Refined grasp: wider and deeper, collision-free (blue: completed surfaces)</figcaption></figure>
       </div>
     </div>
   </section>
@@ -60,8 +68,8 @@
     <div class="wide beside robot">
       <div>
         <h3>Real-robot clutter removal</h3>
-        <p>A UFACTORY xArm 7 with a wrist-mounted RealSense D435 clears piles of ten unseen objects. Each method is tested on ten piles per object set. The adversarial objects are from Dex-Net 2.0 and EGAD.</p>
-        <p>AnyGrasp is the released model, trained on 268 real-world scenes instead of the 100 of the other methods.</p>
+        <p>A UFACTORY xArm 7 with a wrist-mounted RealSense D435 removes unseen objects from piles of ten. The household and industrial sets include transparent, reflective, and thin objects. The adversarial objects from Dex-Net 2.0 and EGAD have complex geometry.</p>
+        <p>We conduct ten episodes per set, and all methods use the same objects in each episode. AnyGrasp is trained on 268 real-world scenes instead of the 100 of the other methods. FoundGrasp achieves the highest grasp success rate on every set.</p>
       </div>
       <figure><img src="static/images/robot.webp" alt="Robot arm with a wrist camera and a gripper, a black pick bin, and a green place bin" loading="lazy"></figure>
     </div>
@@ -69,13 +77,13 @@
       <div></div><div class="head"><img src="static/images/household.webp" alt="Household objects" loading="lazy"><b>Household</b><span>30 objects</span></div><div class="head"><img src="static/images/industrial.webp" alt="Industrial objects" loading="lazy"><b>Industrial</b><span>30 objects</span></div><div class="head"><img src="static/images/adversarial.webp" alt="Adversarial objects" loading="lazy"><b>Adversarial</b><span>62 objects</span></div><div class="head"><b>Mean</b><span>three sets</span></div>
       <div class="name">RNGNet</div><div class="cell"><i style="--v:0.679">67.9</i><i style="--v:0.960">96.0</i></div><div class="cell"><i style="--v:0.483">48.3</i><i style="--v:0.760">76.0</i></div><div class="cell"><i style="--v:0.590">59.0</i><i style="--v:0.820">82.0</i></div><div class="cell"><i style="--v:0.584">58.4</i><i style="--v:0.847">84.7</i></div>
       <div class="name">GFLA</div><div class="cell"><i style="--v:0.662">66.2</i><i style="--v:0.880">88.0</i></div><div class="cell"><i style="--v:0.623">62.3</i><i style="--v:0.780">78.0</i></div><div class="cell"><i style="--v:0.510">51.0</i><i style="--v:0.780">78.0</i></div><div class="cell"><i style="--v:0.598">59.8</i><i style="--v:0.813">81.3</i></div>
-      <div class="name">AnyGrasp</div><div class="cell"><i style="--v:0.762">76.2</i><i style="--v:0.990">99.0</i></div><div class="cell"><i style="--v:0.646">64.6</i><i style="--v:0.910">91.0</i></div><div class="cell"><i style="--v:0.481">48.1</i><i style="--v:0.780">78.0</i></div><div class="cell"><i style="--v:0.630">63.0</i><i style="--v:0.893">89.3</i></div>
+      <div class="name">AnyGrasp</div><div class="cell"><i style="--v:0.786">78.6</i><i style="--v:0.990">99.0</i></div><div class="cell"><i style="--v:0.646">64.6</i><i style="--v:0.910">91.0</i></div><div class="cell"><i style="--v:0.481">48.1</i><i style="--v:0.780">78.0</i></div><div class="cell"><i style="--v:0.638">63.8</i><i style="--v:0.893">89.3</i></div>
       <div class="name ours">FoundGrasp</div><div class="cell ours"><i style="--v:0.798">79.8</i><i style="--v:0.990">99.0</i></div><div class="cell ours"><i style="--v:0.711">71.1</i><i style="--v:0.940">94.0</i></div><div class="cell ours"><i style="--v:0.697">69.7</i><i style="--v:0.900">90.0</i></div><div class="cell ours"><i style="--v:0.735">73.5</i><i style="--v:0.943">94.3</i></div>
     </div>
     <p class="wide key"><span style="--c:#1f5f8b">Grasp success rate (%), the percentage of successful attempts</span> <span style="--c:#9fc0d8">Declutter rate (%), the percentage of removed objects</span></p>
 
     <h3 style="margin-top: 72px">Unseen sensor and dataset</h3>
-    <p>All methods are trained only on RealSense D435 images of GraspNet-1Billion and tested without fine-tuning. We report average precision (%).</p>
+    <p>All methods are trained only on RealSense D435 images of GraspNet-1Billion and tested without fine-tuning. On the unseen GraspClutter6D dataset, FoundGrasp achieves 1.8 times the average precision of the best baseline.</p>
     <div class="wide bars" style="--n:3">
       <div></div><div class="head"><b>Training sensor</b><span>RealSense</span></div><div class="head"><b>Unseen sensor</b><span>Kinect</span></div><div class="head"><b>Unseen dataset</b><span>GraspClutter6D</span></div>
       <div class="name">GraspNet</div><div class="cell"><i style="--v:0.512">35.83</i></div><div class="cell"><i style="--v:0.416">29.13</i></div><div class="cell"><i style="--v:0.260">18.19</i></div>
@@ -87,6 +95,7 @@
       <div class="name">GFLA</div><div class="cell"><i style="--v:0.827">57.91</i></div><div class="cell"><i style="--v:0.726">50.79</i></div><div class="cell"><i style="--v:0.395">27.65</i></div>
       <div class="name ours">FoundGrasp</div><div class="cell ours"><i style="--v:0.973">68.12</i></div><div class="cell ours"><i style="--v:0.816">57.10</i></div><div class="cell ours"><i style="--v:0.701">49.07</i></div>
     </div>
+    <p class="wide key"><span>Average precision (%).</span> <span>GraspSAM is given ground-truth point prompts, GFLA the ground-truth pose of the supporting plane.</span></p>
     <div class="wide compare">
       <div class="name">RNGNet</div><figure><img src="static/images/grasps_training_rngnet.webp" alt="Grasps of RNGNet, training sensor" loading="lazy"><figcaption class="count">23/30 successful</figcaption></figure><figure><img src="static/images/grasps_sensor_rngnet.webp" alt="Grasps of RNGNet, unseen sensor" loading="lazy"><figcaption class="count">14/30 successful</figcaption></figure><figure><img src="static/images/grasps_dataset_rngnet.webp" alt="Grasps of RNGNet, unseen dataset" loading="lazy"><figcaption class="count">2/9 successful</figcaption></figure>
       <div class="name">GFLA</div><figure><img src="static/images/grasps_training_gfla.webp" alt="Grasps of GFLA, training sensor" loading="lazy"><figcaption class="count">24/30 successful</figcaption></figure><figure><img src="static/images/grasps_sensor_gfla.webp" alt="Grasps of GFLA, unseen sensor" loading="lazy"><figcaption class="count">18/30 successful</figcaption></figure><figure><img src="static/images/grasps_dataset_gfla.webp" alt="Grasps of GFLA, unseen dataset" loading="lazy"><figcaption class="count">6/30 successful</figcaption></figure>
@@ -95,7 +104,7 @@
     <p class="wide key"><span>Up to 30 highest-scoring grasps on selected scenes.</span> <span style="--c:#2fbf4a">Successful: collision-free with force closure</span> <span style="--c:#e0323c">Failed</span></p>
 
     <h3 style="margin-top: 72px">Simulated clutter removal</h3>
-    <p>FoundGrasp achieves the highest grasp success rate and declutter rate with ground-truth depth and with simulated infrared-stereo depth of diffuse, specular, and transparent objects.</p>
+    <p>FoundGrasp achieves the highest grasp success rate and declutter rate under all four sensing conditions: ground-truth depth, and infrared-stereo depth of diffuse, specular, and transparent materials.</p>
     <div class="wide bars" style="--n:4">
       <div></div><div class="head"><img src="static/images/sim_ground_truth.webp" alt="RGB and ground-truth depth" loading="lazy"><b>Ground truth</b><span>diffuse</span></div><div class="head"><img src="static/images/sim_diffuse.webp" alt="RGB and simulated depth of diffuse objects" loading="lazy"><b>Infrared stereo</b><span>diffuse</span></div><div class="head"><img src="static/images/sim_specular.webp" alt="RGB and simulated depth of specular objects" loading="lazy"><b>Infrared stereo</b><span>specular</span></div><div class="head"><img src="static/images/sim_transparent.webp" alt="RGB and simulated depth of transparent objects" loading="lazy"><b>Infrared stereo</b><span>transparent</span></div>
       <div class="name">GraspNet</div><div class="cell"><i style="--v:0.600">48.0</i><i style="--v:0.361">28.9</i></div><div class="cell"><i style="--v:0.588">47.0</i><i style="--v:0.349">27.9</i></div><div class="cell"><i style="--v:0.379">30.3</i><i style="--v:0.149">11.9</i></div><div class="cell"><i style="--v:0.019">1.5</i><i style="--v:0.004">0.3</i></div>
@@ -108,10 +117,10 @@
       <div class="name ours">FoundGrasp</div><div class="cell ours"><i style="--v:0.897">71.8</i><i style="--v:0.865">69.2</i></div><div class="cell ours"><i style="--v:0.889">71.1</i><i style="--v:0.832">66.6</i></div><div class="cell ours"><i style="--v:0.853">68.2</i><i style="--v:0.754">60.3</i></div><div class="cell ours"><i style="--v:0.628">50.2</i><i style="--v:0.391">31.3</i></div>
     </div>
     <p class="wide key"><span style="--c:#1f5f8b">Grasp success rate (%), the percentage of successful attempts</span> <span style="--c:#9fc0d8">Declutter rate (%), the percentage of removed objects</span></p>
-    <p class="wide key">Pictures: RGB and depth of the same scene (white: missing depth). GraspSAM is prompted with ground-truth points.</p>
+    <p class="wide key">Pictures: RGB and depth of the same scene (white: missing depth). GraspSAM is given ground-truth point prompts, GFLA the ground-truth pose of the supporting plane.</p>
 
     <h3 style="margin-top: 72px">Limitations</h3>
-    <p>Each grasp is executed open-loop from a single view, so errors caused by unreliable depth, e.g., on transparent objects, remain uncorrected.</p>
+    <p>FoundGrasp remains limited by unreliable depth, e.g., on transparent objects, and by open-loop execution from a single view.</p>
   </section>
 
   <section style="padding-top: 72px">
@@ -125,5 +134,7 @@
 
 </main>
 <footer>The structure of this page is adapted from the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a> and <a href="https://nerfies.github.io">Nerfies</a>. The code of this page is licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</footer>
+<script src="static/js/replay.js" defer></script>
+<script src="static/js/grasp_map.js" defer></script>
 </body>
 </html>
