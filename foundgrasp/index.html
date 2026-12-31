@@ -15,11 +15,12 @@
     <p class="subtitle">6-DoF Grasping Across Sensors and Datasets via Foundation Features and Local Geometry Completion</p>
     <p class="authors"><span>Seunghyeok Back<sup>1*</sup>,</span> <span>Raeyoung Kang<sup>2</sup>,</span> <span>Daehyeon Kim<sup>1</sup>,</span> <span>Doo-Yeol Koh<sup>1</sup>,</span> <span>Jeong-Jung Kim<sup>1</sup>,</span> <span>Chang-Hyun Kim<sup>1</sup>,</span> <span>Taeyeop Lee<sup>3</sup>,</span> <span>Kyoobin Lee<sup>2</sup>,</span> <span>Kang-Won Lee<sup>1*</sup></span></p>
     <p class="affiliations"><span><sup>1</sup>KIMM</span> <span><sup>2</sup>GIST</span> <span><sup>3</sup>KIST</span> <span><sup>*</sup>Corresponding authors</span></p>
-    <div class="wide replay" id="replay">
+    <p class="notice">This page will be updated soon with new robot videos.</p>
+    <div class="wide replay filmed" id="replay">
       <div class="bar"><div class="sets" role="group" aria-label="Object set"><button type="button" data-set="household" aria-pressed="true">Household<span> objects</span></button><button type="button" data-set="industrial" aria-pressed="false">Industrial<span> objects</span></button><button type="button" data-set="adversarial" aria-pressed="false">Adversarial<span> objects</span></button></div><label><input type="checkbox" id="replay-all"> Show up to 30 detected grasps</label></div>
       <div class="two">
-        <figure><img id="replay-image" src="static/data/household/01.webp" width="1104" height="720" alt="Pile of objects in the pick bin, seen by the wrist camera of the robot"><figcaption>Recorded RGB-D view of the wrist camera</figcaption></figure>
-        <figure><canvas tabindex="0" role="img" aria-label="Measured 3D geometry and the grasp executed by the robot. Drag or use the arrow keys to rotate."></canvas><figcaption>3D geometry (dark: missing) and executed grasp. Drag to rotate.</figcaption></figure>
+        <figure><video id="replay-video" muted loop playsinline controls preload="metadata" width="1280" height="624" poster="static/videos/clutter.webp" src="static/videos/clutter.mp4" aria-label="The robot removes ten household objects from the pick bin"></video><img id="replay-image" src="static/data/industrial/01.webp" width="1104" height="720" alt="Pile of objects in the pick bin, seen by the wrist camera of the robot" loading="lazy" hidden><figcaption id="replay-caption">Ten household objects in one take (1×)</figcaption></figure>
+        <figure><canvas tabindex="0" role="img" aria-label="Measured 3D geometry and the grasp executed by the robot. Drag or use the arrow keys to rotate."></canvas><figcaption>3D view, executed grasp (drag to rotate)</figcaption></figure>
       </div>
       <div class="bar"><div class="attempts"><button type="button" id="replay-play">Play</button><span>Attempt</span><div id="replay-attempts" role="group" aria-label="Attempt"></div></div><span id="replay-result"></span></div>
     </div>
@@ -73,6 +74,10 @@
       </div>
       <figure><img src="static/images/robot.webp" alt="Robot arm with a wrist camera and a gripper, a black pick bin, and a green place bin" loading="lazy"></figure>
     </div>
+    <div class="wide replay film" id="comparison">
+      <div class="bar"><div class="sets" role="group" aria-label="Object set"><button type="button" data-set="household" aria-pressed="true">Household<span> objects</span></button><button type="button" data-set="adversarial" aria-pressed="false">Adversarial<span> objects</span></button></div></div>
+      <figure><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/compare_household.webp" src="static/videos/compare_household.mp4" aria-label="FoundGrasp, AnyGrasp, GFLA, and RNGNet side by side"></video><figcaption>Excerpts of one of the ten episodes per set. The initial arrangement differs between the methods.</figcaption></figure>
+    </div>
     <div class="wide bars" style="--n:4">
       <div></div><div class="head"><img src="static/images/household.webp" alt="Household objects" loading="lazy"><b>Household</b><span>30 objects</span></div><div class="head"><img src="static/images/industrial.webp" alt="Industrial objects" loading="lazy"><b>Industrial</b><span>30 objects</span></div><div class="head"><img src="static/images/adversarial.webp" alt="Adversarial objects" loading="lazy"><b>Adversarial</b><span>62 objects</span></div><div class="head"><b>Mean</b><span>three sets</span></div>
       <div class="name">RNGNet</div><div class="cell"><i style="--v:0.679">67.9</i><i style="--v:0.960">96.0</i></div><div class="cell"><i style="--v:0.483">48.3</i><i style="--v:0.760">76.0</i></div><div class="cell"><i style="--v:0.590">59.0</i><i style="--v:0.820">82.0</i></div><div class="cell"><i style="--v:0.584">58.4</i><i style="--v:0.847">84.7</i></div>
@@ -81,6 +86,10 @@
       <div class="name ours">FoundGrasp</div><div class="cell ours"><i style="--v:0.798">79.8</i><i style="--v:0.990">99.0</i></div><div class="cell ours"><i style="--v:0.711">71.1</i><i style="--v:0.940">94.0</i></div><div class="cell ours"><i style="--v:0.697">69.7</i><i style="--v:0.900">90.0</i></div><div class="cell ours"><i style="--v:0.735">73.5</i><i style="--v:0.943">94.3</i></div>
     </div>
     <p class="wide key"><span style="--c:#1f5f8b">Grasp success rate (%), the percentage of successful attempts</span> <span style="--c:#9fc0d8">Declutter rate (%), the percentage of removed objects</span></p>
+    <div class="wide shorts">
+      <figure><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/pile30.webp" src="static/videos/pile30.mp4" aria-label="FoundGrasp removes objects from a pile of thirty"></video><figcaption>First seven attempts on a pile of thirty household objects (3×, part of the last attempt at 1×)</figcaption></figure>
+      <figure><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/lion.webp" src="static/videos/lion.mp4" aria-label="FoundGrasp grasps a lion figurine"></video><figcaption>A lion figurine, the last object of a household pile (1×)</figcaption></figure>
+    </div>
 
     <h3 style="margin-top: 72px">Unseen sensor and dataset</h3>
     <p>All methods are trained only on RealSense D435 images of GraspNet-1Billion and tested without fine-tuning. On the unseen GraspClutter6D dataset, FoundGrasp achieves 1.8 times the average precision of the best baseline.</p>
@@ -136,5 +145,6 @@
 <footer>The structure of this page is adapted from the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a> and <a href="https://nerfies.github.io">Nerfies</a>. The code of this page is licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</footer>
 <script src="static/js/replay.js" defer></script>
 <script src="static/js/grasp_map.js" defer></script>
+<script src="static/js/videos.js" defer></script>
 </body>
 </html>

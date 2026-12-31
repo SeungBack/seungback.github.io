@@ -1,11 +1,13 @@
-// Replay of recorded real-robot attempts: the camera image, the measured 3D points as a surface, and the executed grasp.
+// Replay of recorded real-robot attempts: the video or the camera image, the measured 3D points as a surface, and the executed grasp.
+// The 3D view of a filmed episode follows the time of the video.
 (() => {
   const root = document.getElementById("replay"), $ = s => root.querySelector(s), file = p => (window.FILES || {})["static/data/" + p] || "static/data/" + p;
-  const canvas = $("canvas"), photo = $("#replay-image"), list = $("#replay-attempts"), result = $("#replay-result"), play = $("#replay-play"), all = $("#replay-all");
+  const canvas = $("canvas"), photo = $("#replay-image"), film = $("#replay-video"), caption = $("#replay-caption"), list = $("#replay-attempts"), result = $("#replay-result"), play = $("#replay-play"), all = $("#replay-all");
   const gl = canvas.getContext("webgl", {antialias: true});
   if (!gl) { root.classList.add("still"); return; }
 
   const GREEN = [.16, .80, .33], RED = [.95, .22, .27], CENTER = [.375, .235, .03], APPROACH = 900, HOLD = 1900;
+  let resume = false, wanted = -1;                         // the video was playing when it left the screen; the attempt that is being loaded
   let data, set = "household", index = 0, start = 0, playing = false, visible = false, turn = [0, 0], idle = true, meshes = {}, token = 0;
 
   // Matrices are column-major arrays of 16 numbers.
@@ -13,10 +15,13 @@
   const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const n = Math.hypot(...a); return a.map(x => x / n); };
   function camera(yaw, pitch, aspect) {
-    const f = 1 / Math.tan(.30), near = .05, far = 3, r = .74, away = [-Math.cos(pitch) * Math.cos(yaw), -Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], eye = CENTER.map((c, i) => c + r * away[i]);
+    const f = 1 / Math.tan(.30), near = .05, far = 3, r = .74 * Math.max(1, 1.2 / aspect), away = [-Math.cos(pitch) * Math.cos(yaw), -Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], eye = CENTER.map((c, i) => c + r * away[i]);
     const x = unit(cross([0, 0, 1], away)), y = cross(away, x), z = away;
     return mul([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
   }
+
+  const times = () => data && data.episodes[set].times, FILM = caption.textContent;
+  const at = () => { const t = times(); let k = 0; while (k + 1 < t.length && t[k + 1][0] <= film.currentTime + .02) k++; return k; };   // attempt shown by the video
 
   function program(vertex, fragment) {
     const p = gl.createProgram();
@@ -75,28 +80,36 @@
     gl.useProgram(surface.p); gl.uniformMatrix4fv(surface.at("view"), false, view); gl.bindTexture(gl.TEXTURE_2D, shown.t);
     gl.bindBuffer(gl.ARRAY_BUFFER, shown.v); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shown.f); gl.drawElements(gl.TRIANGLES, shown.n, gl.UNSIGNED_SHORT, 0);
     gl.useProgram(solid.p); gl.uniformMatrix4fv(solid.at("view"), false, view); gl.bindBuffer(gl.ARRAY_BUFFER, cube); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-    const s = playing ? Math.min(1, (now - start) / APPROACH) : 1, back = .09 * (1 - s) ** 2;
+    const f = times() && times()[index], s = f ? Math.max(0, Math.min(1, (film.currentTime - f[0]) / (f[1] - f[0]))) : playing ? Math.min(1, (now - start) / APPROACH) : 1, back = .09 * (1 - s) ** 2;
     gripper(a.executed, .0075, back, s < 1 || a.success ? GREEN : RED, 1);
     if (all.checked) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); a.detected.forEach(g => gripper(g, .0022, 0, GREEN, .6)); gl.disable(gl.BLEND); }
   }
 
+  function report() {
+    const e = data.episodes[set], a = e.attempts[index], done = e.attempts.slice(0, index).filter(a => a.success).length, open = e.times && film.currentTime < e.times[index][2];
+    const text = open ? `${done} of ${e.objects} objects removed` : `${a.success ? "Successful" : "Failed"} · ${done + a.success} of ${e.objects} objects removed`;
+    if (result.textContent !== text) { result.textContent = text; result.className = open || a.success ? "" : "failed"; }
+  }
   async function show(name, i) {
-    const t = ++token, m = await load(name, i); if (t !== token) return;
-    if (name !== set || !list.children.length) { set = name; list.replaceChildren(...data.episodes[set].attempts.map((a, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k + 1; b.setAttribute("aria-label", `Attempt ${k + 1}, ${a.success ? "successful" : "failed"}`); if (!a.success) b.className = "failed"; b.onclick = () => { stop(); show(set, k); }; return b; })); }
-    index = i; shown = m; start = performance.now(); photo.src = m.image.src; const e = data.episodes[set], done = e.attempts.slice(0, i + 1).filter(a => a.success).length;
+    wanted = i; const t = ++token, m = await load(name, i); if (t !== token) return;
+    if (name !== set || !list.children.length) { set = name; list.replaceChildren(...data.episodes[set].attempts.map((a, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k + 1; b.setAttribute("aria-label", `Attempt ${k + 1}, ${a.success ? "successful" : "failed"}`); if (!a.success) b.className = "failed"; b.onclick = () => { if (times()) film.currentTime = times()[k][0] + .01; else { stop(); show(set, k); } }; return b; })); }
+    index = i; shown = m; start = performance.now(); const e = data.episodes[set]; if (!e.times) photo.src = m.image.src; film.hidden = !e.times; photo.hidden = !!e.times; caption.textContent = e.times ? FILM : "View of the wrist camera"; root.classList.toggle("filmed", !!e.times);
     [...list.children].forEach((b, k) => b.setAttribute("aria-pressed", k === i)); root.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.set === set));
-    result.textContent = `${e.attempts[i].success ? "Successful" : "Failed"} · ${done} of ${e.objects} objects removed`; result.className = e.attempts[i].success ? "" : "failed";
+    report();
     load(set, (i + 1) % e.attempts.length); if (!playing) requestAnimationFrame(draw);
   }
   function frame(now) {
     if (!playing || !visible) return;
-    draw(now); if (shown && now - start > APPROACH + HOLD) { start = Infinity; show(set, (index + 1) % data.episodes[set].attempts.length); }
+    draw(now); if (times()) { report(); const k = at(); if (k !== wanted) show(set, k); } else if (shown && now - start > APPROACH + HOLD) { start = Infinity; show(set, (index + 1) % data.episodes[set].attempts.length); }
     requestAnimationFrame(frame);
   }
-  const go = () => { playing = true; play.textContent = "Pause"; start = performance.now(); requestAnimationFrame(frame); }, stop = () => { playing = false; play.textContent = "Play"; requestAnimationFrame(draw); };
+  const run = on => { const before = playing; playing = on; play.textContent = on ? "Pause" : "Play"; start = performance.now(); if (on !== before) requestAnimationFrame(on ? frame : draw); };
+  const go = () => { if (times()) film.play().catch(() => run(false)); else run(true); }, stop = () => { if (times()) film.pause(); run(false); };
+  film.onplay = () => { if (times()) run(true); }; film.onpause = () => { if (times()) run(false); };
+  film.onseeked = () => { if (times() && !playing) { const k = at(); report(); if (k !== wanted) show(set, k); else requestAnimationFrame(draw); } };
   play.onclick = () => { if (playing) stop(); else { idle = true; go(); } };
   all.onchange = () => requestAnimationFrame(draw);
-  root.querySelectorAll("[data-set]").forEach(b => b.onclick = () => show(b.dataset.set, 0));
+  root.querySelectorAll("[data-set]").forEach(b => b.onclick = async () => { const on = playing; stop(); await show(b.dataset.set, 0); if (times()) film.currentTime = 0; if (on) go(); });
 
   let last = null;
   const rotate = (x, y) => { turn = [Math.max(-1.3, Math.min(1.3, turn[0] - x)), Math.max(-.6, Math.min(.6, turn[1] + y))]; if (!playing) requestAnimationFrame(draw); };
@@ -108,6 +121,6 @@
 
   fetch(file("episodes.json")).then(r => r.json()).then(async d => {
     data = d; await show(set, 0); root.classList.add("ready"); let first = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && first) { first = false; go(); } else if (visible && playing) { start = performance.now(); requestAnimationFrame(frame); } }, {threshold: .3}).observe(canvas);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && first) { first = false; go(); } else if (visible && resume) { resume = false; go(); } else if (!visible && playing) { resume = true; stop(); } }, {threshold: .3}).observe(canvas);
   }).catch(() => root.classList.add("still"));
 })();

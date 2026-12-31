@@ -47,8 +47,12 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 .bar label { color: #5c6670; cursor: pointer; }
 .bar input { margin: 0 5px 0 0; accent-color: #1fa845; vertical-align: -1px; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 12px; }
+.filmed .two { grid-template-columns: minmax(0, 2.051fr) minmax(0, 1.0155fr); }   /* same height as the other two sets */
+.two video { aspect-ratio: 1280 / 624; }
+[hidden] { display: none !important; }
 .replay figcaption { font-size: 14px; }
 .replay canvas { display: block; width: 100%; aspect-ratio: 1104 / 720; background: #212426; cursor: grab; touch-action: pan-y; }
+.filmed canvas { aspect-ratio: 1.0155; }
 .replay canvas:active { cursor: grabbing; }
 .still .bar, .still .two figure + figure { display: none; }
 .hint { color: #5c6670; }
@@ -61,6 +65,12 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 #replay-attempts .failed[aria-pressed=true] { background: #e0323c; color: #fff; }
 #replay-result { font-variant-numeric: tabular-nums; }
 #replay-result.failed::first-line { color: #cf2f3a; }
+
+.film { margin-top: 36px; }
+.film figure { margin-top: 10px; }
+video { height: auto; }
+.shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin-top: 40px; }
+.notice { margin-top: 12px; margin-bottom: 0; color: #1f5f8b; font-size: 16px; text-wrap: balance; }
 
 /* The grasp map: picture with the grasp of one pixel, and the five maps. */
 .view { position: relative; cursor: crosshair; touch-action: pan-y; }
@@ -115,7 +125,8 @@ footer { margin-top: 64px; padding: 24px 20px 32px; background: #f4f5f6; color: 
   h2 { font-size: 29px; }
   .lead { font-size: 19px; }
   .replay { font-size: 15px; }
-  .two { grid-template-columns: minmax(0, 1fr); }
+  .two, .filmed .two, .shorts { grid-template-columns: minmax(0, 1fr); }
+  .replay canvas { aspect-ratio: 1.6; }
   .sets { gap: 20px; }
   .sets button { font-size: 17px; }
   .sets span { display: none; }
