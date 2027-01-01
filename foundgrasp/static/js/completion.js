@@ -53,7 +53,7 @@
   }
 
   const path = [[0, 0], [.6, 0], [1.1, .5], [2, 1], [2.7, .5], [3, 0]];      // step 1 from the camera, steps 2 and 3 from the side
-  const swing = now => { if (!sway) return 0; const s = (now - zero) / STEP % 3, i = path.findIndex(p => p[0] > s), [a, b] = [path[i - 1], path[i]], e = (s - a[0]) / (b[0] - a[0]); return SWING * g.side * (a[1] + (b[1] - a[1]) * e * e * (3 - 2 * e)); };
+  const swing = now => { if (!sway) return 0; const s = Math.max(0, now - zero) / STEP % 3, i = path.findIndex(p => p[0] > s), [a, b] = [path[i - 1], path[i]], e = (s - a[0]) / (b[0] - a[0]); return SWING * g.side * (a[1] + (b[1] - a[1]) * e * e * (3 - 2 * e)); };
   const mm = x => Math.round(x * 1e3);
   function set(s) {
     stage = s; steps.forEach((b, i) => b.setAttribute("aria-pressed", i === s));
