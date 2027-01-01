@@ -82,11 +82,26 @@
         <div class="explore">
           <div class="view turn"><canvas tabindex="0" aria-label="3D view of the grasp and the geometry; drag or use the arrow keys to rotate"></canvas><span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l-5 5 5 5v-3.6h10V17l5-5-5-5v3.6H7z"/></svg>Drag to rotate</span></div>
           <div class="steps" role="group" aria-label="Step">
-            <button type="button" data-step aria-pressed="true"><b>1</b><span><strong>Detected grasp</strong><em>Only the visible surfaces are measured.</em><output></output></span></button>
+            <button type="button" data-step aria-pressed="true"><b>1</b><span><strong>Detected grasp</strong><em>Only the visible surfaces are measured.</em></span></button>
             <button type="button" data-step aria-pressed="false"><b>2</b><span><strong>Completed geometry</strong><em>Blue: completed surfaces.<br>Dark red: the fingers collide with the object.</em></span></button>
-            <button type="button" data-step aria-pressed="false"><b>3</b><span><strong>Refined grasp</strong><em>The adjusted grasp is collision-free.</em><output></output></span></button>
+            <button type="button" data-step aria-pressed="false"><b>3</b><span><strong>Refined grasp</strong><em>The adjusted grasp is collision-free.</em></span></button>
+            <p class="tried"></p>
           </div>
         </div>
+        <div class="search">
+          <div class="sliders">
+            <label>Width <output data-size="0">&nbsp;</output><input type="range" data-axis="0" min="5" max="100" step="1" value="50"></label>
+            <label>Depth <output data-size="1">&nbsp;</output><input type="range" data-axis="1" min="0" max="50" step="0.1" value="25"></label>
+          </div>
+          <figure><canvas aria-hidden="true"></canvas><figcaption><span>Width</span>Refined grasp score, dark is high</figcaption></figure>
+          <div class="scores">
+            <span>Grasp score</span><i></i><output data-score>&nbsp;</output>
+            <span>× Collision-free score</span><i></i><output data-score>&nbsp;</output>
+            <span>× Force closure</span><i></i><output data-score>&nbsp;</output>
+            <span>= Refined score</span><i></i><output data-score>&nbsp;</output>
+          </div>
+        </div>
+        <p class="hint">Move the sliders to try other widths and depths; the scores are the predictions of FoundGrasp. In these examples, the fingers collide at small widths and lack force closure at small depths. Outlined: the refined grasp, which has the highest refined grasp score.</p>
       </div>
     </div>
   </section>
@@ -132,6 +147,14 @@
       <div class="name ours">FoundGrasp</div><div class="cell ours"><i style="--v:0.973">68.12</i></div><div class="cell ours"><i style="--v:0.816">57.10</i></div><div class="cell ours"><i style="--v:0.701">49.07</i></div>
     </div>
     <p class="wide key"><span>Average precision (%).</span> <span>GraspSAM is given ground-truth point prompts, GFLA the ground-truth pose of the supporting plane.</span></p>
+    <div class="wide" id="cameras">
+      <div class="bar"><div class="sets" role="group" aria-label="Camera"><button type="button" data-camera="realsense-d435" aria-pressed="true"><span>RealSense </span>D435</button><button type="button" data-camera="realsense-d415" aria-pressed="false"><span>RealSense </span>D415</button><button type="button" data-camera="azure-kinect" aria-pressed="false"><span>Azure </span>Kinect</button><button type="button" data-camera="zivid" aria-pressed="false">Zivid</button></div><div class="sets" role="group" aria-label="Scene"><button type="button" data-scene="bin" aria-pressed="true">Bin</button><button type="button" data-scene="table" aria-pressed="false">Table</button><button type="button" data-scene="shelf" aria-pressed="false">Shelf</button></div></div>
+      <div class="two">
+        <figure><div class="view turn"><canvas tabindex="0" data-method="GFLA" aria-label="3D view of the grasps of GFLA; drag or use the arrow keys to rotate"></canvas></div><figcaption><b>GFLA</b> <span data-count="GFLA"></span></figcaption></figure>
+        <figure><div class="view turn"><canvas tabindex="0" data-method="FoundGrasp" aria-label="3D view of the grasps of FoundGrasp; drag or use the arrow keys to rotate"></canvas><span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l-5 5 5 5v-3.6h10V17l5-5-5-5v3.6H7z"/></svg>Drag to rotate</span></div><figcaption><b>FoundGrasp</b> <span data-count="FoundGrasp"></span></figcaption></figure>
+      </div>
+      <p class="hint">Selected scenes of GraspClutter6D, each seen by four cameras, with up to 30 highest-scoring grasps on the measured 3D points. Neither method is trained on this dataset. Green: successful (collision-free with force closure). Red: failed.</p>
+    </div>
     <div class="wide compare">
       <div class="name">RNGNet</div><figure><img src="static/images/grasps_training_rngnet.webp" alt="Grasps of RNGNet, training sensor" loading="lazy"><figcaption class="count">23/30 successful</figcaption></figure><figure><img src="static/images/grasps_sensor_rngnet.webp" alt="Grasps of RNGNet, unseen sensor" loading="lazy"><figcaption class="count">14/30 successful</figcaption></figure><figure><img src="static/images/grasps_dataset_rngnet.webp" alt="Grasps of RNGNet, unseen dataset" loading="lazy"><figcaption class="count">2/9 successful</figcaption></figure>
       <div class="name">GFLA</div><figure><img src="static/images/grasps_training_gfla.webp" alt="Grasps of GFLA, training sensor" loading="lazy"><figcaption class="count">24/30 successful</figcaption></figure><figure><img src="static/images/grasps_sensor_gfla.webp" alt="Grasps of GFLA, unseen sensor" loading="lazy"><figcaption class="count">18/30 successful</figcaption></figure><figure><img src="static/images/grasps_dataset_gfla.webp" alt="Grasps of GFLA, unseen dataset" loading="lazy"><figcaption class="count">6/30 successful</figcaption></figure>
@@ -173,6 +196,7 @@
 <script src="static/js/replay.js" defer></script>
 <script src="static/js/grasp_map.js" defer></script>
 <script src="static/js/completion.js" defer></script>
+<script src="static/js/cameras.js" defer></script>
 <script src="static/js/videos.js" defer></script>
 </body>
 </html>
