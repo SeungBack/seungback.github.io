@@ -39,27 +39,30 @@
     <figure class="wide scroll"><img src="static/images/method.webp" alt="FoundGrasp detects grasps with geometry-conditioned foundation features and refines them with local geometry completion" loading="lazy"></figure>
 
     <div id="grasp-map">
-      <div class="wide beside">
+      <h3>Continuous 6-DoF grasp map</h3>
+      <p>The features are defined on the 2D image grid. The grasp map represents 6-DoF grasps on this grid: each pixel has one grasp, defined relative to its measured 3D point by five continuous values. Grasp detection thus reduces to pixel-wise regression for the entire scene.</p>
+      <div class="wide explore">
         <div>
-          <h3>Continuous 6-DoF grasp map</h3>
-          <p>The features are defined on the 2D image grid. The grasp map represents 6-DoF grasps on this grid: each pixel has one grasp, defined relative to its measured 3D point by five continuous values. Grasp detection thus reduces to pixel-wise regression for the entire scene.</p>
-          <p class="hint">Point at an object to see the grasp of that pixel. The maps show only labeled objects with measured depth.</p>
+          <div class="thumbs" role="group" aria-label="Scene"><button type="button" data-scene="crate" aria-pressed="true"><img src="static/images/maps/crate.webp" alt="Wooden crate with groceries"></button><button type="button" data-scene="pile" aria-pressed="false"><img src="static/images/maps/pile.webp" alt="Pile of groceries"></button><button type="button" data-scene="bin" aria-pressed="false"><img src="static/images/maps/bin.webp" alt="Bin with groceries and kitchen items"></button><button type="button" data-scene="tools" aria-pressed="false"><img src="static/images/maps/tools.webp" alt="Bin with tools and dishes"></button></div>
+          <div class="view picture"><img data-map="" src="static/images/maps/crate.webp" alt="RGB-D view with the grasp of the selected pixel"><canvas></canvas><span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.6L9.6 19z"/></svg><span class="mouse">Move over the objects</span><span class="touch">Touch an object</span></span></div>
+          <div class="bar"><label><input type="checkbox"> Show the 30 highest-scoring refined grasps</label><span class="count"></span></div>
         </div>
-        <figure class="view"><img src="static/images/map_image.webp" alt="RGB-D view with the grasp of the selected pixel" loading="lazy"><canvas></canvas></figure>
-      </div>
-      <div class="wide maps">
-        <figure><div class="view"><img src="static/images/map_approach.webp" alt="Map of the approach direction" loading="lazy"><i class="dot"></i></div><figcaption>Approach direction<output data-value="approach">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_closing.webp" alt="Map of the gripper direction" loading="lazy"><i class="dot"></i></div><figcaption>Gripper direction<output data-value="gripper">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_depth.webp" alt="Map of the grasp depth" loading="lazy"><i class="dot"></i></div><figcaption>Grasp depth<output data-value="depth">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_width.webp" alt="Map of the grasp width" loading="lazy"><i class="dot"></i></div><figcaption>Grasp width<output data-value="width">&nbsp;</output></figcaption></figure><figure><div class="view"><img src="static/images/map_quality.webp" alt="Map of the grasp score" loading="lazy"><i class="dot"></i></div><figcaption>Grasp score<output data-value="score">&nbsp;</output></figcaption></figure>
+        <div class="maps"><figure><div class="view"><img data-map="_approach" src="static/images/maps/crate_approach.webp" alt="Map of the approach direction"><i class="dot"></i></div><figcaption>Approach direction<output data-value="approach">&nbsp;</output></figcaption></figure><figure><div class="view"><img data-map="_closing" src="static/images/maps/crate_closing.webp" alt="Map of the gripper direction"><i class="dot"></i></div><figcaption>Gripper direction<output data-value="gripper">&nbsp;</output></figcaption></figure><figure><div class="view"><img data-map="_depth" src="static/images/maps/crate_depth.webp" alt="Map of the grasp depth"><i class="dot"></i></div><figcaption>Grasp depth<output data-value="depth">&nbsp;</output></figcaption></figure><figure><div class="view"><img data-map="_width" src="static/images/maps/crate_width.webp" alt="Map of the grasp width"><i class="dot"></i></div><figcaption>Grasp width<output data-value="width">&nbsp;</output></figcaption></figure><figure><div class="view"><img data-map="_quality" src="static/images/maps/crate_quality.webp" alt="Map of the grasp score"><i class="dot"></i></div><figcaption>Grasp score<output data-value="score">&nbsp;</output></figcaption></figure><p class="hint">The five values of the selected pixel. Only labeled objects with measured depth are shown. The scenes are from GraspClutter6D, which is not used for training.</p></div>
       </div>
     </div>
 
-    <div class="wide beside">
-      <div>
-        <h3>Local geometry completion</h3>
-        <p>A single view measures only the visible surfaces, whereas the gripper closes on opposite sides of an object. A local completion net reuses the features to reconstruct the surfaces around each detected grasp, including occluded ones. On the completed geometry, a collision head and a force-closure head predict collisions and force closure to refine the width, depth, and score of the grasp.</p>
-      </div>
-      <div class="pair">
-        <figure><img src="static/images/completion_detected.webp" alt="A detected grasp that is too narrow" loading="lazy"><figcaption>Detected grasp: too narrow, in collision</figcaption></figure>
-        <figure><img src="static/images/completion_refined.webp" alt="The refined grasp on the completed geometry" loading="lazy"><figcaption>Refined grasp: wider and deeper, collision-free (blue: completed surfaces)</figcaption></figure>
+    <div id="completion">
+      <h3>Local geometry completion</h3>
+      <p>A single view measures only the visible surfaces, whereas the gripper closes on opposite sides of an object. A local completion net reuses the features to reconstruct the surfaces around each detected grasp, including occluded ones. On the completed geometry, a collision head and a force-closure head predict collisions and force closure to refine the width, depth, and score of the grasp.</p>
+      <div class="wide explore">
+        <figure>
+          <div class="view turn"><canvas tabindex="0" aria-label="3D view of the grasp and the geometry; drag or use the arrow keys to rotate"></canvas><span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l-5 5 5 5v-3.6h10V17l5-5-5-5v3.6H7z"/></svg>Drag to rotate</span></div>
+          <figcaption>&nbsp;</figcaption>
+        </figure>
+        <div class="choose">
+          <div class="steps" role="group" aria-label="Step"><button type="button" data-step aria-pressed="true"><b>1</b>Detected grasp</button><button type="button" data-step aria-pressed="false"><b>2</b>Completed geometry</button><button type="button" data-step aria-pressed="false"><b>3</b>Refined grasp</button></div>
+          <div class="thumbs" role="group" aria-label="Example"><button type="button" data-example="sugar" aria-pressed="true"><img src="static/images/completion/sugar.webp" alt="Sugar box on a shelf"></button><button type="button" data-example="pile" aria-pressed="false"><img src="static/images/completion/pile.webp" alt="Mustard bottle in a pile"></button><button type="button" data-example="can" aria-pressed="false"><img src="static/images/completion/can.webp" alt="Soup can among tools"></button><button type="button" data-example="coffee" aria-pressed="false"><img src="static/images/completion/coffee.webp" alt="Coffee can in a wooden crate"></button><button type="button" data-example="soup" aria-pressed="false"><img src="static/images/completion/soup.webp" alt="Soup can in a bin"></button><button type="button" data-example="mustard" aria-pressed="false"><img src="static/images/completion/mustard.webp" alt="Mustard bottle on a shelf"></button></div>
+        </div>
       </div>
     </div>
   </section>
@@ -145,6 +148,7 @@
 <footer>The structure of this page is adapted from the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a> and <a href="https://nerfies.github.io">Nerfies</a>. The code of this page is licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</footer>
 <script src="static/js/replay.js" defer></script>
 <script src="static/js/grasp_map.js" defer></script>
+<script src="static/js/completion.js" defer></script>
 <script src="static/js/videos.js" defer></script>
 </body>
 </html>
