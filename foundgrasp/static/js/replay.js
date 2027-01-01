@@ -6,7 +6,7 @@
   const gl = canvas.getContext("webgl", {antialias: true});
   if (!gl) { root.classList.add("still"); return; }
 
-  const GREEN = [.16, .80, .33], RED = [.95, .22, .27], CENTER = [.395, .235, .03], APPROACH = 900, HOLD = 1900, TILT = 1;
+  const GREEN = [.16, .80, .33], RED = [.95, .22, .27], CENTER = [.395, .235, .03], APPROACH = 900, HOLD = 1900, TILT = 1, SPEED = 3;              // the video plays the episode at 3x
   let resume = false, wanted = -1;                         // the video was playing when it left the screen; the attempt that is being loaded
   let data, set = "household", index = 0, start = 0, playing = false, visible = false, turn = [0, 0], idle = true, meshes = {}, token = 0;
 
@@ -82,9 +82,9 @@
     gl.useProgram(surface.p); gl.uniformMatrix4fv(surface.at("view"), false, view); gl.bindTexture(gl.TEXTURE_2D, shown.t);
     gl.bindBuffer(gl.ARRAY_BUFFER, shown.v); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shown.f); gl.drawElements(gl.TRIANGLES, shown.n, gl.UNSIGNED_SHORT, 0);
     gl.useProgram(solid.p); gl.uniformMatrix4fv(solid.at("view"), false, view); gl.bindBuffer(gl.ARRAY_BUFFER, cube); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-    const f = times() && times()[index], s = f ? Math.max(0, Math.min(1, (film.currentTime - f[0]) / (f[1] - f[0]))) : playing ? Math.min(1, (now - start) / APPROACH) : 1, back = .09 * (1 - s) ** 2;
-    gripper(a.executed, .0075, back, s < 1 || a.success ? GREEN : RED, 1);
-    if (all.checked) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); a.detected.forEach(g => gripper(g, .0022, 0, GREEN, .6)); gl.disable(gl.BLEND); }
+    const f = times() && times()[index], s = f ? Math.max(0, Math.min(1, (film.currentTime - f[0]) / (f[1] - f[0]))) : playing ? Math.min(1, (now - start) / APPROACH) : 1, late = Math.max(0, s - .3) / .7, back = .09 * (1 - late) ** 2;      // first the detected grasps, then the executed one
+    if (late > 0 || !all.checked) gripper(a.executed, .0075, back, s < 1 || a.success ? GREEN : RED, 1);
+    if (all.checked) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); a.detected.forEach(g => gripper(g, .0024, 0, GREEN, .8 - .55 * late)); gl.disable(gl.BLEND); }
   }
 
   function report() {
@@ -123,7 +123,7 @@
   addEventListener("resize", () => { if (!playing) requestAnimationFrame(draw); });
 
   fetch(file("episodes.json")).then(r => r.json()).then(async d => {
-    data = d; await show(set, 0); root.classList.add("ready"); let first = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    data = d; Object.values(d.episodes).forEach(e => { if (e.times) e.times = e.times.map(t => t.map(s => s / SPEED)); }); await show(set, 0); root.classList.add("ready"); let first = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && first) { first = false; go(); } else if (visible && resume) { resume = false; go(); } else if (!visible && playing) { resume = true; stop(); } }, {threshold: .3}).observe(canvas);
   }).catch(() => root.classList.add("still"));
 })();
