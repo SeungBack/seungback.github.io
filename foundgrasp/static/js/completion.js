@@ -4,7 +4,7 @@
 (() => {
   const root = document.getElementById("completion"), $ = s => root.querySelector(s), canvas = $("canvas"), sizes = root.querySelectorAll("[data-size]"), values = root.querySelectorAll("[data-score]"), bars = root.querySelectorAll(".scores i"), sliders = [...root.querySelectorAll("[data-axis]")], table = $(".search canvas"), tried = $(".tried"), paper = table.getContext("2d"), file = p => (window.FILES || {})[p] || p;
   const examples = [...root.querySelectorAll("[data-example]")], steps = [...root.querySelectorAll("[data-step]")], gl = canvas.getContext("webgl", {antialias: true, alpha: false});
-  if (!gl) { root.classList.add("still"); return; }
+  if (!gl) { root.classList.add("still"); return; } gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   const RED = [.90, .18, .22], GREEN = [.12, .66, .27], still = matchMedia("(prefers-reduced-motion: reduce)").matches, loaded = {}, STEP = 3600, SWING = 1.7;
   let g = null, name = "", stage = 0, auto = !still, sway = !still, turn = [0, 0], zero = 0, began = 0, visible = false, running = false, touched = false, token = 0, now_ = [0, 0], goal = [0, 0], then = 0;
 
@@ -55,7 +55,7 @@
 
   function draw(now) {
     const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    gl.viewport(0, 0, w, h); gl.clearColor(.957, .961, .965, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!g) return;
+    gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!g) return;
     const e = still ? 1 : 1 - Math.exp(-Math.min(60, now - then) / 110); then = now; now_ = now_.map((x, i) => Math.abs(goal[i] - x) < 2e-4 ? goal[i] : x + (goal[i] - x) * e); const bad = scores(now_)[0] < .5, red = stage === 1 || (stage > 1 && bad); panel();
     const [view, eye, top] = camera(turn[0] + swing(now), .18 + turn[1], w / h); gl.enable(gl.DEPTH_TEST);
     const grip = red ? now_ : [9, 0]; gl.useProgram(measured.p); gl.uniformMatrix4fv(measured.at("view"), false, view); gl.uniform2f(measured.at("grip"), ...grip); attribute(0, g.mv, 3, gl.SHORT, true); attribute(1, g.mc, 4, gl.UNSIGNED_BYTE, true); gl.disableVertexAttribArray(2); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.mf); gl.drawElements(gl.TRIANGLES, g.count[1], gl.UNSIGNED_SHORT, 0);
