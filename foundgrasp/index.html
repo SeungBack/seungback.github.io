@@ -42,7 +42,7 @@
       <h3>Continuous 6-DoF grasp map</h3>
       <p>The features are defined on the 2D image grid. The grasp map represents 6-DoF grasps on this grid: each pixel has one grasp, defined relative to its measured 3D point by five continuous values. Grasp detection thus reduces to pixel-wise regression for the entire scene.</p>
       <div class="wide">
-        <div class="bar"><div class="sets" role="group" aria-label="Scene"><button type="button" data-scene="bin" aria-pressed="true">Bin</button><button type="button" data-scene="table" aria-pressed="false">Table</button><button type="button" data-scene="shelf" aria-pressed="false">Shelf</button></div><label><input type="checkbox"> Show the 30 highest-scoring refined grasps<span class="count"></span></label></div>
+        <div class="bar"><div class="sets" role="group" aria-label="Scene"><button type="button" data-scene="bin" aria-pressed="true">Bin</button><button type="button" data-scene="table" aria-pressed="false">Table</button><button type="button" data-scene="shelf" aria-pressed="false">Shelf</button></div><label><input type="checkbox"> Show the 30 highest-scoring refined grasps after NMS<span class="count"></span></label></div>
         <div class="explore">
           <div class="view picture"><img data-map="" src="static/images/maps/bin.webp" alt="RGB-D view with the grasp of the selected pixel"><canvas></canvas><span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.6L9.6 19z"/></svg><span class="mouse">Move over the objects</span><span class="touch">Touch an object</span></span></div>
           <div class="maps">
