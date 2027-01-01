@@ -1,7 +1,7 @@
 // Local geometry completion in 3D: the measured surface with the detected grasp, the completed geometry, and the refined grasp.
 // The view turns and the three steps follow each other by themselves until the reader takes over.
 (() => {
-  const root = document.getElementById("completion"), $ = s => root.querySelector(s), canvas = $("canvas"), caption = $("figcaption"), file = p => (window.FILES || {})[p] || p;
+  const root = document.getElementById("completion"), $ = s => root.querySelector(s), canvas = $("canvas"), sizes = root.querySelectorAll("output"), file = p => (window.FILES || {})[p] || p;
   const examples = [...root.querySelectorAll("[data-example]")], steps = [...root.querySelectorAll("[data-step]")], gl = canvas.getContext("webgl", {antialias: true, alpha: false});
   if (!gl) { root.classList.add("still"); return; }
   const RED = [.90, .18, .22], GREEN = [.12, .66, .27], still = matchMedia("(prefers-reduced-motion: reduce)").matches, loaded = {}, STEP = 3600, SWING = 1.7;
@@ -11,7 +11,7 @@
   const mul = (a, b) => { const m = []; for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m.push(a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3]); return m; };
   function camera(yaw, pitch, aspect) {                    // starts at the viewpoint of the real camera and turns about the vertical of the image
     const b = unit(g.view), u = unit(g.up.map((e, i) => e - dot(g.up, b) * b[i])), r = cross(u, b), away = [0, 1, 2].map(i => Math.cos(pitch) * (Math.cos(yaw) * b[i] + Math.sin(yaw) * r[i]) + Math.sin(pitch) * u[i]);
-    const x = unit(cross(u, away)), y = cross(away, x), f = 1 / Math.tan(.25), near = .1, far = 2, R = .47 * Math.max(1, 1.2 / aspect), eye = away.map((e, i) => e * R + (i ? 0 : .016));
+    const x = unit(cross(u, away)), y = cross(away, x), f = 1 / Math.tan(.25), near = .1, far = 2, R = .44 * Math.max(1, 1.2 / aspect), eye = away.map((e, i) => e * R + (i ? 0 : .016));
     return [mul([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], [x[0], y[0], away[0], 0, x[1], y[1], away[1], 0, x[2], y[2], away[2], 0, -dot(x, eye), -dot(y, eye), -dot(away, eye), 1]), away, y];
   }
   function program(vertex, fragment) {
@@ -52,16 +52,15 @@
     gl.disable(gl.BLEND); gl.depthMask(true);
   }
 
-  const path = [[0, 0], [.6, 0], [1.1, .5], [2, 1], [2.7, .5], [3, 0]];      // step 1 from the camera, steps 2 and 3 from the side
-  const swing = now => { if (!sway) return 0; const s = (now - zero) / STEP % 3, i = path.findIndex(p => p[0] > s), [a, b] = [path[i - 1], path[i]], e = (s - a[0]) / (b[0] - a[0]); return SWING * g.side * (a[1] + (b[1] - a[1]) * e * e * (3 - 2 * e)); };
+  const path = [[0, 0], [.6, 0], [1.15, .5], [2, .66], [2.7, .46], [3, 0]];      // step 1 from the camera, steps 2 and 3 from the side
+  const swing = now => { if (!sway) return 0; const s = Math.max(0, now - zero) / STEP % 3, i = path.findIndex(p => p[0] > s), [a, b] = [path[i - 1], path[i]], e = (s - a[0]) / (b[0] - a[0]); return SWING * g.side * (a[1] + (b[1] - a[1]) * e * e * (3 - 2 * e)); };
   const mm = x => Math.round(x * 1e3);
   function set(s) {
     stage = s; steps.forEach((b, i) => b.setAttribute("aria-pressed", i === s));
-    caption.textContent = [`Measured surface and detected grasp (width ${mm(g.before[0])} mm, depth ${mm(g.before[1])} mm)`, "Completed geometry (blue: not measured): the fingers of the detected grasp collide with the object (dark red)", `Refined grasp (width ${mm(g.after[0])} mm, depth ${mm(g.after[1])} mm): collision-free`][s];
   }
   function frame(now) { if (!visible || !(auto || sway)) { running = false; return; } if (auto && g && now - began > STEP) { began = now; set((stage + 1) % 3); } draw(now); requestAnimationFrame(frame); }
   const run = () => { if (!running && visible && (auto || sway)) { running = true; requestAnimationFrame(frame); } else if (!running) requestAnimationFrame(draw); };
-  async function show(n) { const t = ++token, d = await load(n); if (t !== token) return; g = d; name = n; began = zero = performance.now(); if (!still) { sway = true; turn = [0, 0]; } examples.forEach(b => b.setAttribute("aria-pressed", b.dataset.example === n)); set(auto ? 0 : stage); root.classList.add("ready"); run(); }
+  async function show(n) { const t = ++token, d = await load(n); if (t !== token) return; g = d; name = n; [g.before, g.after].forEach(([w, d], i) => sizes[i].textContent = `Width ${mm(w)} mm, depth ${mm(d)} mm`); began = zero = performance.now(); if (!still) { sway = true; turn = [0, 0]; } examples.forEach(b => b.setAttribute("aria-pressed", b.dataset.example === n)); set(auto ? 0 : stage); root.classList.add("ready"); run(); }
 
   examples.forEach(b => b.onclick = () => show(b.dataset.example)); steps.forEach((b, i) => b.onclick = () => { auto = false; if (g) { if (sway) { turn[0] = swing(performance.now()); sway = false; } set(i); if (i && Math.abs(turn[0]) < .6 && !touched) turn[0] = .55 * SWING * g.side; } run(); });
   let last = null; const rotate = (x, y) => { turn = [turn[0] - x, Math.max(-1.3, Math.min(1.2, turn[1] + y))]; if (!running) requestAnimationFrame(draw); };

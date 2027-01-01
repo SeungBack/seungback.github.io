@@ -15,7 +15,7 @@
     const q = v.subarray(10 * (row * m.columns + col)), z = q[0] / 1e4, x = m.origin[0] + col * m.step, y = m.origin[1] + row * m.step, vector = i => [q[i], q[i + 1], q[i + 2]].map(e => e / 1e4), s = W / 640;
     const to = p => [((p[0] / p[2] * m.K[0] + m.K[2]) - m.origin[0] + m.step / 2) * k, ((p[1] / p[2] * m.K[1] + m.K[3]) - m.origin[1] + m.step / 2) * k];
     const grip = (p, a, g, w, tip, back, stem) => { const at = (e, f) => to(p.map((o, i) => o + e * a[i] + f * g[i])); return [[at(tip, w / 2), at(back, w / 2), at(back, -w / 2), at(tip, -w / 2)], [at(back, 0), at(stem, 0)]]; };
-    dots.forEach(d => { d.style.left = (col + .5) / m.columns * 100 + "%"; d.style.top = (row + .5) / m.rows * 100 + "%"; }); c.lineCap = c.lineJoin = "round";
+    dots.forEach(d => { d.style.left = ((col + .5) / m.columns - m.box[0]) / m.box[2] * 100 + "%"; d.style.top = ((row + .5) / m.rows - m.box[1]) / m.box[2] * 100 + "%"; }); c.lineCap = c.lineJoin = "round";
     if (all.checked) m.final.forEach((f, i) => { const R = f.slice(2, 11), l = grip(f.slice(11), [R[0], R[3], R[6]], [R[1], R[4], R[7]], f[0], f[1], -.02, -.05); l.forEach(e => line(e, "rgba(255,255,255,.75)", 4.6 * s)); l.forEach(e => line(e, m.success[i] ? "#1fa845" : "#e0323c", 2.6 * s)); });
     if (z) {
       const p = [(x - m.K[2]) * z / m.K[0], (y - m.K[3]) * z / m.K[1], z], a = vector(1), g = vector(4), d = q[7] / 1e4, w = q[8] / 1e4;
@@ -39,9 +39,9 @@
   async function show(name) {
     const t = ++token, [info, values] = await load(name); if (t !== token) return;
     m = info; v = values; pixel = m.tour[0]; step = 1; images.forEach(i => i.src = file(`static/images/maps/${name}${i.dataset.map}.webp`)); scenes.forEach(b => b.setAttribute("aria-pressed", b.dataset.scene === name));
-    count.textContent = `${m.success.reduce((a, b) => a + b)} of ${m.success.length} successful`; from = pixel; began = performance.now(); draw(); root.classList.add("ready");
+    count.textContent = `(${m.success.reduce((a, b) => a + b)} of ${m.success.length} successful)`; from = pixel; began = performance.now(); draw(); root.classList.add("ready");
   }
-  const move = e => { if (!m) return; stop(); const b = e.currentTarget.getBoundingClientRect(), f = (x, n) => Math.max(0, Math.min(n - 1, Math.floor(x * n))); pixel = [f((e.clientX - b.left) / b.width, m.columns), f((e.clientY - b.top) / b.height, m.rows)]; draw(); };
+  const move = e => { if (!m) return; stop(); const b = e.currentTarget.getBoundingClientRect(), f = (x, n) => Math.max(0, Math.min(n - 1, Math.floor(x * n))); const [x, y, k] = e.currentTarget.classList.contains("picture") ? [0, 0, 1] : m.box; pixel = [f(x + k * (e.clientX - b.left) / b.width, m.columns), f(y + k * (e.clientY - b.top) / b.height, m.rows)]; draw(); };
   root.querySelectorAll(".view").forEach(e => { e.onpointermove = e.onpointerdown = move; }); addEventListener("resize", draw);
   all.onchange = () => { root.classList.toggle("all", all.checked); draw(); };
   scenes.forEach(b => b.onclick = () => show(b.dataset.scene));
