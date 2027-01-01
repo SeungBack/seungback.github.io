@@ -74,7 +74,7 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 .film { margin-top: 36px; }
 .film figure { margin-top: 10px; }
 video { height: auto; }
-.shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin-top: 40px; }
+.pile { max-width: 720px; margin: 36px 0 0; }
 
 /* White page: text. Light blue panel: something to operate. The content of a panel keeps the width of the column. */
 .demo { margin: 26px -20px 0; padding: 16px 20px 18px; background: #e9f0f5; }
@@ -209,7 +209,7 @@ footer { margin-top: 52px; padding: 24px 20px 32px; background: #f4f5f6; color: 
   h2 { font-size: 24px; }
   .lead { font-size: 16.5px; }
   .replay { font-size: 14px; }
-  .two, .filmed .two, .shorts { grid-template-columns: minmax(0, 1fr); }
+  .two, .filmed .two { grid-template-columns: minmax(0, 1fr); }
   .sets { gap: 20px; }
   .sets button { font-size: 15.5px; }
   .sets span { display: none; }
