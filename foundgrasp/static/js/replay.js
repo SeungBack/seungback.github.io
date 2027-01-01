@@ -6,7 +6,7 @@
   const gl = canvas.getContext("webgl", {antialias: true});
   if (!gl) { root.classList.add("still"); return; }
 
-  const GREEN = [.16, .80, .33], RED = [.95, .22, .27], CENTER = [.375, .235, .03], APPROACH = 900, HOLD = 1900;
+  const GREEN = [.16, .80, .33], RED = [.95, .22, .27], CENTER = [.395, .235, .03], APPROACH = 900, HOLD = 1900, TILT = 1;
   let resume = false, wanted = -1;                         // the video was playing when it left the screen; the attempt that is being loaded
   let data, set = "household", index = 0, start = 0, playing = false, visible = false, turn = [0, 0], idle = true, meshes = {}, token = 0;
 
@@ -15,7 +15,7 @@
   const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const n = Math.hypot(...a); return a.map(x => x / n); };
   function camera(yaw, pitch, aspect) {
-    const f = 1 / Math.tan(.30), near = .05, far = 3, r = .74 * Math.max(1, 1.2 / aspect), away = [-Math.cos(pitch) * Math.cos(yaw), -Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], eye = CENTER.map((c, i) => c + r * away[i]);
+    const f = 1 / Math.tan(.30), near = .05, far = 3, r = .69 * Math.max(1, 1.2 / aspect), away = [-Math.cos(pitch) * Math.cos(yaw), -Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], eye = CENTER.map((c, i) => c + r * away[i]);
     const x = unit(cross([0, 0, 1], away)), y = cross(away, x), z = away;
     return mul([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
   }
@@ -44,6 +44,8 @@
       const path = `${name}/${String(i + 1).padStart(2, "0")}`, image = new Image(); image.src = file(path + ".webp");
       const [buffer] = await Promise.all([fetch(file(path + ".bin")).then(r => r.arrayBuffer()), image.decode()]);
       const z = new Uint16Array(buffer), [x0, y0, x1, y1] = data.window, s = data.step, w = (x1 - x0) / s, h = (y1 - y0) / s, {K, camera: T} = data.episodes[name], vertices = new Float32Array(5 * w * h), faces = [];
+      for (let n = 0; n < 9; n++) { const old = z.slice();      // small gaps in the measured depth, filled from their edges for display
+        for (let r = 1; r < h - 1; r++) for (let c = 1; c < w - 1; c++) { const k = r * w + c; if (old[k]) continue; const q = [k - 1, k + 1, k - w, k + w, k - w - 1, k - w + 1, k + w - 1, k + w + 1].map(v => old[v]).filter(v => v); if (q.length > 2) z[k] = q.sort((a, b) => a - b)[q.length >> 1]; } }
       for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
         const k = r * w + c, d = z[k] / 1e4, x = (x0 + (c + .5) * s - .5 - K[2]) * d / K[0], y = (y0 + (r + .5) * s - .5 - K[3]) * d / K[1];
         for (let j = 0; j < 3; j++) vertices[5 * k + j] = T[j][0] * x + T[j][1] * y + T[j][2] * d + T[j][3];
@@ -74,8 +76,8 @@
   function draw(now) {
     const w = Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2)), h = Math.round(canvas.clientHeight * Math.min(devicePixelRatio || 1, 2));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    gl.viewport(0, 0, w, h); gl.clearColor(.13, .14, .15, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!shown) return;
-    const sway = idle && playing ? .42 * Math.sin(now / 3400) : 0, view = camera(turn[0] + sway, .92 + turn[1], w / h), a = data.episodes[set].attempts[index];
+    gl.viewport(0, 0, w, h); gl.clearColor(.17, .175, .18, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!shown) return;
+    const sway = idle && playing ? .22 * Math.sin(now / 3400) : 0, view = camera(turn[0] + sway, TILT + turn[1], w / h), a = data.episodes[set].attempts[index];
     gl.enable(gl.DEPTH_TEST); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
     gl.useProgram(surface.p); gl.uniformMatrix4fv(surface.at("view"), false, view); gl.bindTexture(gl.TEXTURE_2D, shown.t);
     gl.bindBuffer(gl.ARRAY_BUFFER, shown.v); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shown.f); gl.drawElements(gl.TRIANGLES, shown.n, gl.UNSIGNED_SHORT, 0);
@@ -107,13 +109,14 @@
   const go = () => { if (times()) film.play().catch(() => run(false)); else run(true); }, stop = () => { if (times()) film.pause(); run(false); };
   film.onplay = () => { if (times()) run(true); }; film.onpause = () => { if (times()) run(false); };
   film.onseeked = () => { if (times() && !playing) { const k = at(); report(); if (k !== wanted) show(set, k); else requestAnimationFrame(draw); } };
+  film.onclick = () => play.onclick();
   play.onclick = () => { if (playing) stop(); else { idle = true; go(); } };
   all.onchange = () => requestAnimationFrame(draw);
   root.querySelectorAll("[data-set]").forEach(b => b.onclick = async () => { const on = playing; stop(); await show(b.dataset.set, 0); if (times()) film.currentTime = 0; if (on) go(); });
 
   let last = null;
   const rotate = (x, y) => { turn = [Math.max(-1.3, Math.min(1.3, turn[0] - x)), Math.max(-.6, Math.min(.6, turn[1] + y))]; if (!playing) requestAnimationFrame(draw); };
-  canvas.onpointerdown = e => { last = [e.clientX, e.clientY]; if (idle && playing) turn[0] += .42 * Math.sin(performance.now() / 3400); idle = false; canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointerdown = e => { last = [e.clientX, e.clientY]; if (idle && playing) turn[0] += .22 * Math.sin(performance.now() / 3400); idle = false; root.classList.add("turned"); canvas.setPointerCapture(e.pointerId); };
   canvas.onpointermove = e => { if (last) { rotate((e.clientX - last[0]) / 160, (e.clientY - last[1]) / 220); last = [e.clientX, e.clientY]; } };
   canvas.onpointerup = canvas.onpointercancel = () => last = null;
   canvas.onkeydown = e => { const k = {ArrowLeft: [.1, 0], ArrowRight: [-.1, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08]}[e.key]; if (k) { e.preventDefault(); idle = false; rotate(...k); } };
