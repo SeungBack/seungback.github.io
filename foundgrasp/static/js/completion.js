@@ -1,11 +1,12 @@
 // Local geometry completion in 3D: the measured surface with the detected grasp, the completed geometry, and the refined grasp.
-// The view turns and the three steps follow each other by themselves until the reader takes over.
+// The view turns and the three steps follow each other by themselves until the reader takes over. With the sliders (stage 3) the reader
+// tries other widths and depths; the scores were predicted by the network and are stored for every width and depth of the search.
 (() => {
-  const root = document.getElementById("completion"), $ = s => root.querySelector(s), canvas = $("canvas"), sizes = root.querySelectorAll("output"), file = p => (window.FILES || {})[p] || p;
+  const root = document.getElementById("completion"), $ = s => root.querySelector(s), canvas = $("canvas"), sizes = root.querySelectorAll("[data-size]"), values = root.querySelectorAll("[data-score]"), bars = root.querySelectorAll(".scores i"), sliders = [...root.querySelectorAll("[data-axis]")], table = $(".search canvas"), tried = $(".tried"), paper = table.getContext("2d"), file = p => (window.FILES || {})[p] || p;
   const examples = [...root.querySelectorAll("[data-example]")], steps = [...root.querySelectorAll("[data-step]")], gl = canvas.getContext("webgl", {antialias: true, alpha: false});
   if (!gl) { root.classList.add("still"); return; }
   const RED = [.90, .18, .22], GREEN = [.12, .66, .27], still = matchMedia("(prefers-reduced-motion: reduce)").matches, loaded = {}, STEP = 3600, SWING = 1.7;
-  let g = null, name = "", stage = 0, auto = !still, sway = !still, turn = [0, 0], zero = 0, began = 0, visible = false, running = false, touched = false, token = 0;
+  let g = null, name = "", stage = 0, auto = !still, sway = !still, turn = [0, 0], zero = 0, began = 0, visible = false, running = false, touched = false, token = 0, now_ = [0, 0], goal = [0, 0], then = 0;
 
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const n = Math.hypot(...a); return a.map(x => x / n); };
   const mul = (a, b) => { const m = []; for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m.push(a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3]); return m; };
@@ -36,18 +37,35 @@
   });
   const attribute = (i, b, n, type, unit_, stride = 0, offset = 0) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, type, unit_, stride, offset); };
 
+  // Scores of the grasp at width w and depth d: the detected grasp has its own, all others are on the steps of the search.
+  function scores([w, d]) {
+    const t = g.search; if (Math.abs(w - g.before[0]) < 5e-4 && Math.abs(d - g.before[1]) < 5e-4) return t.own;
+    const i = t.depths.reduce((a, e, j) => Math.abs(e - d) < Math.abs(t.depths[a] - d) ? j : a, 0), k = Math.max(0, Math.min(19, Math.round(w / .005) - 1)); return [t.free[i][k], t.closure[i]];
+  }
+  function panel() {                                       // sliders, map of the refined score, and the product of the scores
+    const t = g.search, n = t.depths.length, [c, q] = scores(now_), s = stage ? [t.score, c, q, t.score * c * q] : [t.score, null, null, null], k = Math.min(devicePixelRatio || 1, 2), W = table.width = Math.round(table.clientWidth * k), H = table.height = Math.round(table.clientHeight * k), x = W / 20, y = H / n;
+    now_.forEach((e, i) => { sizes[i].textContent = mm(e) + " mm"; if (document.activeElement !== sliders[i] || stage !== 3) sliders[i].value = e * 1e3; });
+    values.forEach((o, i) => { o.textContent = s[i] === null ? "–" : s[i].toFixed(2); bars[i].style.setProperty("--v", s[i] || 0); });
+    tried.textContent = stage < 3 ? "" : c < .5 ? "Dark red: predicted collision" : "Predicted to be collision-free";
+    const top = Math.max(...t.free.flatMap((r, i) => r.map(e => e * t.closure[i])));
+    t.free.forEach((r, i) => r.forEach((e, j) => { const v = e * t.closure[i] / top; paper.fillStyle = `rgb(${[[228, 31], [233, 95], [238, 139]].map(([a, b]) => Math.round(a + (b - a) * v))})`; const l = Math.round(j * x), o = Math.round((n - 1 - i) * y); paper.fillRect(l, o, Math.round((j + 1) * x) - l - Math.round(k), Math.round((n - i) * y) - o - Math.round(k)); }));
+    const at = ([w, d]) => [(w / .005 - 1) * x, (n - 1 - (d - t.depths[0]) / .005) * y], [a, b] = at(g.after), [u, v] = at(now_); paper.strokeStyle = "#20252b"; paper.lineWidth = 2 * k; paper.strokeRect(a + k / 2, b + k / 2, x - 2 * k, y - 2 * k);
+    paper.beginPath(); paper.arc(u + x / 2, v + y / 2, 4.5 * k, 0, 7); paper.fillStyle = stage && c >= .5 ? "#1fa845" : "#e0323c"; paper.fill(); paper.strokeStyle = "#fff"; paper.stroke();
+  }
+
   function draw(now) {
     const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(.957, .961, .965, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!g) return;
+    const e = still ? 1 : 1 - Math.exp(-Math.min(60, now - then) / 110); then = now; now_ = now_.map((x, i) => Math.abs(goal[i] - x) < 2e-4 ? goal[i] : x + (goal[i] - x) * e); const bad = scores(now_)[0] < .5, red = stage === 1 || (stage > 1 && bad); panel();
     const [view, eye, top] = camera(turn[0] + swing(now), .18 + turn[1], w / h); gl.enable(gl.DEPTH_TEST);
-    const grip = stage === 1 ? [g.before[0], g.before[1]] : [9, 0]; gl.useProgram(measured.p); gl.uniformMatrix4fv(measured.at("view"), false, view); gl.uniform2f(measured.at("grip"), ...grip); attribute(0, g.mv, 3, gl.SHORT, true); attribute(1, g.mc, 4, gl.UNSIGNED_BYTE, true); gl.disableVertexAttribArray(2); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.mf); gl.drawElements(gl.TRIANGLES, g.count[1], gl.UNSIGNED_SHORT, 0);
+    const grip = red ? now_ : [9, 0]; gl.useProgram(measured.p); gl.uniformMatrix4fv(measured.at("view"), false, view); gl.uniform2f(measured.at("grip"), ...grip); attribute(0, g.mv, 3, gl.SHORT, true); attribute(1, g.mc, 4, gl.UNSIGNED_BYTE, true); gl.disableVertexAttribArray(2); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.mf); gl.drawElements(gl.TRIANGLES, g.count[1], gl.UNSIGNED_SHORT, 0);
     if (stage) {
       gl.useProgram(completed.p); gl.uniformMatrix4fv(completed.at("view"), false, view); gl.uniform2f(completed.at("grip"), ...grip); gl.uniform3f(completed.at("eye"), ...eye); gl.uniform3f(completed.at("top"), ...top); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 4);
       attribute(0, g.sv, 3, gl.SHORT, true); attribute(1, g.sc, 4, gl.UNSIGNED_BYTE, true); attribute(2, g.sn, 3, gl.BYTE, true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.sf); gl.drawElements(gl.TRIANGLES, g.count[3], gl.UNSIGNED_SHORT, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     gl.disableVertexAttribArray(2); gl.useProgram(solid.p); gl.uniformMatrix4fv(solid.at("view"), false, view); gl.uniform3f(solid.at("eye"), ...eye); gl.uniform3f(solid.at("top"), ...top); attribute(0, cube, 3, gl.FLOAT, false, 24, 0); attribute(1, cube, 3, gl.FLOAT, false, 24, 12);
-    gl.uniform1f(solid.at("alpha"), stage === 1 ? .42 : 1); if (stage === 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
-    const [W, d] = stage === 2 ? g.after : g.before, t = .01, z = .02, y = W / 2; gl.uniform3f(solid.at("color"), ...(stage === 2 ? GREEN : RED));      // fingers of 1 x 2 cm, as in the collision check
+    gl.uniform1f(solid.at("alpha"), red ? .42 : 1); if (red) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+    const [W, d] = now_, t = .01, z = .02, y = W / 2; gl.uniform3f(solid.at("color"), ...(stage > 1 && !bad ? GREEN : RED));      // fingers of 1 x 2 cm, as in the collision check
     for (const [x0, x1, y0, y1, hz] of [[-.02, d, y, y + t, z], [-.02, d, -y - t, -y, z], [-.03, -.02, -y - t, y + t, z], [-.07, -.03, -.006, .006, .012]]) { gl.uniform3f(solid.at("middle"), (x0 + x1) / 2, (y0 + y1) / 2, 0); gl.uniform3f(solid.at("size"), x1 - x0, y1 - y0, hz); gl.drawArrays(gl.TRIANGLES, 0, 36); }
     gl.disable(gl.BLEND); gl.depthMask(true);
   }
@@ -56,13 +74,21 @@
   const swing = now => { if (!sway) return 0; const s = Math.max(0, now - zero) / STEP % 3, i = path.findIndex(p => p[0] > s), [a, b] = [path[i - 1], path[i]], e = (s - a[0]) / (b[0] - a[0]); return SWING * g.side * (a[1] + (b[1] - a[1]) * e * e * (3 - 2 * e)); };
   const mm = x => Math.round(x * 1e3);
   function set(s) {
-    stage = s; steps.forEach((b, i) => b.setAttribute("aria-pressed", i === s));
+    stage = s; if (g && s < 3) goal = s === 2 ? g.after : g.before; if (s === 0) now_ = goal; steps.forEach((b, i) => b.setAttribute("aria-pressed", i === s));
   }
-  function frame(now) { if (!visible || !(auto || sway)) { running = false; return; } if (auto && g && now - began > STEP) { began = now; set((stage + 1) % 3); } draw(now); requestAnimationFrame(frame); }
-  const run = () => { if (!running && visible && (auto || sway)) { running = true; requestAnimationFrame(frame); } else if (!running) requestAnimationFrame(draw); };
-  async function show(n) { const t = ++token, d = await load(n); if (t !== token) return; g = d; name = n; [g.before, g.after].forEach(([w, d], i) => sizes[i].textContent = `Width ${mm(w)} mm, depth ${mm(d)} mm`); began = zero = performance.now(); if (!still) { sway = true; turn = [0, 0]; } examples.forEach(b => b.setAttribute("aria-pressed", b.dataset.example === n)); set(auto ? 0 : stage); root.classList.add("ready"); run(); }
+  function frame(now) { if (!visible || !(auto || sway || moving())) { running = false; draw(now); return; } if (auto && g && now - began > STEP) { began = now; set((stage + 1) % 3); } draw(now); requestAnimationFrame(frame); }
+  const moving = () => g && goal.some((e, i) => e !== now_[i]);
+  const run = () => { if (!running && visible && (auto || sway || moving())) { running = true; requestAnimationFrame(frame); } else if (!running) requestAnimationFrame(draw); };
+  async function show(n) { const t = ++token, d = await load(n); if (t !== token) return; g = d; name = n; const e = g.search.depths; sliders[1].min = e[0] * 1e3; sliders[1].max = e[e.length - 1] * 1e3; now_ = goal = g.before; began = zero = performance.now(); if (!still) { sway = true; turn = [0, 0]; } examples.forEach(b => b.setAttribute("aria-pressed", b.dataset.example === n)); set(auto ? 0 : Math.min(stage, 2)); root.classList.add("ready"); run(); }
 
   examples.forEach(b => b.onclick = () => show(b.dataset.example)); steps.forEach((b, i) => b.onclick = () => { auto = false; if (g) { if (sway) { turn[0] = swing(performance.now()); sway = false; } set(i); if (i && Math.abs(turn[0]) < .6 && !touched) turn[0] = .55 * SWING * g.side; } run(); });
+  function attempt(w, d) {                                 // the nearest width and depth of the search
+    if (!g) return; const e = g.search.depths; auto = false; if (sway) { turn[0] = swing(performance.now()); sway = false; } if (Math.abs(turn[0]) < .6 && !touched) turn[0] = .55 * SWING * g.side;
+    set(3); goal = [Math.max(1, Math.min(20, Math.round(w / .005))) * .005, e.reduce((a, b) => Math.abs(b - d) < Math.abs(a - d) ? b : a)]; root.classList.add("touched"); run();
+  }
+  sliders.forEach((s, i) => { s.oninput = () => attempt(...goal.map((e, j) => i === j ? s.value / 1e3 : e)); s.onchange = () => { s.value = goal[i] * 1e3; }; });
+  const pick = e => { const b = table.getBoundingClientRect(), n = g.search.depths.length; attempt((Math.floor((e.clientX - b.left) / b.width * 20) + 1) * .005, g.search.depths[Math.max(0, Math.min(n - 1, n - 1 - Math.floor((e.clientY - b.top) / b.height * n)))]); };
+  table.onpointerdown = e => { table.setPointerCapture(e.pointerId); pick(e); }; table.onpointermove = e => { if (e.buttons) pick(e); };
   let last = null; const rotate = (x, y) => { turn = [turn[0] - x, Math.max(-1.3, Math.min(1.2, turn[1] + y))]; if (!running) requestAnimationFrame(draw); };
   const take = () => { if (g) turn[0] += swing(performance.now()); sway = false; touched = true; root.classList.add("touched"); };
   canvas.onpointerdown = e => { take(); last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };

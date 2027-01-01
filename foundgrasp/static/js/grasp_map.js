@@ -51,7 +51,7 @@
 })();
 
 // The measured surface in the colors of the image, and grasps as grippers. Turns slowly until the reader takes over; a side seen from behind is not drawn.
-function scene3d(root, canvas) {
+function scene3d(root, canvas, both = {turn: [.38, .12], sway: !matchMedia("(prefers-reduced-motion: reduce)").matches, zero: performance.now(), views: []}) {
   const gl = canvas.getContext("webgl", {antialias: true, alpha: false}); if (!gl) { root.classList.add("flat"); return null; }
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const n = Math.hypot(...a); return a.map(x => x / n); };
   const program = (vertex, fragment) => { const p = gl.createProgram(), at = {}; [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(([type, text]) => { const s = gl.createShader(type); gl.shaderSource(s, "precision highp float;" + text); gl.compileShader(s); gl.attachShader(p, s); }); ["p", "q"].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); return {p, at: n => at[n] = at[n] || gl.getUniformLocation(p, n)}; };
@@ -59,26 +59,26 @@ function scene3d(root, canvas) {
   const solid = program("attribute vec3 p; attribute vec3 q; uniform mat4 view; uniform mat3 turn; uniform vec3 at, middle, size; varying vec3 n; void main() { n = turn * q; gl_Position = view * vec4(at + turn * (p * size + middle), 1.); }", "varying vec3 n; uniform vec3 color, eye; uniform float alpha; void main() { gl_FragColor = vec4(color * (.66 + .4 * abs(dot(normalize(n), eye))), alpha); }");
   const buffer = (data, type = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; }, corners = [];
   [0, 1, 2].forEach(k => [-1, 1].forEach(s => [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { const p = [0, 0, 0], n = [0, 0, 0]; p[k] = s / 2; p[(k + 1) % 3] = a / 2; p[(k + 2) % 3] = b / 2; n[k] = s; corners.push(...p, ...n); })));
-  const cube = buffer(new Float32Array(corners)), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let part = null, shown = [], turn = [.38, .12], sway = !still, zero = performance.now(), visible = false, running = false, last = null;
+  const cube = buffer(new Float32Array(corners));
+  let part = null, shown = [], visible = false, running = false, last = null;
 
   function load(info, depth, source) {                     // one vertex per cell, no triangle across a jump in depth
     const [n, m] = info.fine, k = info.columns * info.step / n, x0 = info.origin[0] - info.step / 2, y0 = info.origin[1] - info.step / 2, p = new Float32Array(3 * n * m), q = new Float32Array(2 * n * m), f = [];
     for (let r = 0, i = 0; r < m; r++) for (let c = 0; c < n; c++, i++) { const z = depth[i] / 1e4; p[3 * i] = (x0 + (c + .5) * k - info.K[2]) * z / info.K[0]; p[3 * i + 1] = (y0 + (r + .5) * k - info.K[3]) * z / info.K[1]; p[3 * i + 2] = z; q[2 * i] = (c + .5) / n; q[2 * i + 1] = (r + .5) / m; }
     const join = (a, b, c) => { const s = depth[a], t = depth[b], u = depth[c]; if (s && t && u && Math.max(s, t, u) - Math.min(s, t, u) < 80) f.push(a, b, c); };
     for (let r = 0; r + 1 < m; r++) for (let c = 0; c + 1 < n; c++) { const i = r * n + c; join(i, i + n, i + 1); join(i + 1, i + n, i + n + 1); }
-    const o = {p: buffer(p), q: buffer(q), f: buffer(new Uint16Array(f), gl.ELEMENT_ARRAY_BUFFER), count: f.length, middle: info.middle, zoom: 2 * info.K[1] / (info.rows * info.step), image: gl.createTexture(), ready: false}, image = new Image();
+    const o = {p: buffer(p), q: buffer(q), f: buffer(new Uint16Array(f), gl.ELEMENT_ARRAY_BUFFER), count: f.length, middle: info.middle, zoom: info.zoom || 2 * info.K[1] / (info.rows * info.step), image: gl.createTexture(), ready: false}, image = new Image();
     image.onload = () => { gl.bindTexture(gl.TEXTURE_2D, o.image); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); o.ready = true; run(); }; image.src = source; return o;
   }
   function camera(yaw, pitch, aspect) {                    // at zero the viewpoint of the real camera
-    const c = part.middle, b = unit(c.map(e => -e)), up = [0, -1, 0], u = unit(up.map((e, i) => e - dot(up, b) * b[i])), r = cross(u, b), away = [0, 1, 2].map(i => Math.cos(pitch) * (Math.cos(yaw) * b[i] + Math.sin(yaw) * r[i]) + Math.sin(pitch) * u[i]), x = unit(cross(u, away)), y = cross(away, x), R = Math.hypot(...c), eye = away.map((e, i) => c[i] + e * R), f = part.zoom * .9, near = .05, far = 5, A = (far + near) / (near - far), B = 2 * far * near / (near - far);
+    const c = part.middle, b = unit(c.map(e => -e)), up = [0, -1, 0], u = unit(up.map((e, i) => e - dot(up, b) * b[i])), r = cross(u, b), away = [0, 1, 2].map(i => Math.cos(pitch) * (Math.cos(yaw) * b[i] + Math.sin(yaw) * r[i]) + Math.sin(pitch) * u[i]), x = unit(cross(u, away)), y = cross(away, x), R = Math.hypot(...c), eye = away.map((e, i) => c[i] + e * R), f = part.zoom * .9 * Math.min(1, aspect * .72), near = .05, far = 5, A = (far + near) / (near - far), B = 2 * far * near / (near - far);
     const row = (v, k) => [...v.map(e => e * k), -dot(v, eye) * k], X = row(x, f / aspect), Y = row(y, f), Z = row(away, 1), m = []; for (let i = 0; i < 4; i++) m.push(X[i], Y[i], A * Z[i] + (i === 3 ? B : 0), -Z[i]); return [m, away];
   }
-  const swing = now => sway ? .25 * Math.sin((now - zero) / 2600) : 0;
+  const swing = now => both.sway ? .25 * Math.sin((now - both.zero) / 2600) : 0;
   function draw(now) {
     const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k); if (!w) return; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(.957, .961, .965, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!part || !part.ready) return;
-    const [view, eye] = camera(turn[0] + swing(now), turn[1], w / h), attribute = (i, b, n, stride = 0, offset = 0) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, offset); };
+    const [view, eye] = camera(both.turn[0] + swing(now), both.turn[1], w / h), attribute = (i, b, n, stride = 0, offset = 0) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, offset); };
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.useProgram(surface.p); gl.uniformMatrix4fv(surface.at("view"), false, view); gl.bindTexture(gl.TEXTURE_2D, part.image); attribute(0, part.p, 3); attribute(1, part.q, 2); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.f); gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, 0);
     gl.disable(gl.CULL_FACE); gl.useProgram(solid.p); gl.uniformMatrix4fv(solid.at("view"), false, view); gl.uniform3f(solid.at("eye"), ...eye); attribute(0, cube, 3, 24, 0); attribute(1, cube, 3, 24, 12);
     const box = (middle, size) => { gl.uniform3f(solid.at("middle"), ...middle); gl.uniform3f(solid.at("size"), ...size); gl.drawArrays(gl.TRIANGLES, 0, 36); };
@@ -90,8 +90,9 @@ function scene3d(root, canvas) {
     }
     gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND);
   }
-  const frame = now => { draw(now); if (visible && sway) requestAnimationFrame(frame); else running = false; }, run = () => { if (visible && !running) { running = true; requestAnimationFrame(frame); } };
-  const rotate = (x, y) => { turn = [Math.max(-1.1, Math.min(1.1, turn[0] - x)), Math.max(-.5, Math.min(1.1, turn[1] + y))]; run(); }, take = () => { turn[0] += swing(performance.now()); sway = false; root.classList.add("turned"); };
+  const frame = now => { draw(now); if (visible && both.sway) requestAnimationFrame(frame); else running = false; }, run = () => { if (visible && !running) { running = true; requestAnimationFrame(frame); } };
+  both.views.push(run);
+  const rotate = (x, y) => { both.turn = [Math.max(-1.1, Math.min(1.1, both.turn[0] - x)), Math.max(-.5, Math.min(1.1, both.turn[1] + y))]; both.views.forEach(f => f()); }, take = () => { both.turn[0] += swing(performance.now()); both.sway = false; root.classList.add("turned"); };
   canvas.onpointerdown = e => { take(); last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointermove = e => { if (last) { rotate((e.clientX - last[0]) / 150, (e.clientY - last[1]) / 180); last = [e.clientX, e.clientY]; } };
   canvas.onpointerup = canvas.onpointercancel = () => last = null;

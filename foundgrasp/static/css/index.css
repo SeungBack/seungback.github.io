@@ -110,10 +110,31 @@ output { display: block; color: #2b2f33; font-variant-numeric: tabular-nums; }
 .steps b { font-size: 17px; font-weight: 600; line-height: 1.3; }
 .steps strong { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 600; line-height: 1.3; }
 .steps em { display: block; font-style: normal; }
-.steps output { margin-top: 4px; color: inherit; font-size: 15px; }
+.tried { display: none; }
 .steps button[aria-pressed=true] { background: #e6eef4; box-shadow: inset 4px 0 #1f5f8b; color: #2b2f33; }
 .steps button[aria-pressed=true] b { color: #1f5f8b; }
 .steps button:focus-visible { outline: 2px solid #2b2f33; }
+
+/* Width and depth search: sliders, map of the refined score, and the scores. */
+.search { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 300px) minmax(0, 1fr); gap: 10px 28px; align-items: center; margin-top: 10px; padding: 14px 16px; background: #f4f5f6; font-size: 14px; line-height: 1.3; }
+.sliders { display: grid; gap: 14px; }
+.sliders label { display: grid; grid-template-columns: 1fr auto; }
+.sliders output { font-weight: 600; }
+.sliders input { grid-column: 1 / -1; width: 100%; margin: 4px 0 0; accent-color: #1f5f8b; cursor: pointer; }
+.search figure { padding-left: 18px; position: relative; }
+.search figure::before { content: "Depth"; position: absolute; left: -4px; bottom: 22px; transform: rotate(-90deg); transform-origin: 0 100%; margin-left: 18px; color: #5c6670; font-size: 12.5px; line-height: 1; }
+.search canvas { display: block; width: 100%; height: 84px; cursor: pointer; touch-action: none; }
+.search figcaption { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12.5px; }
+.scores { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; color: #5c6670; }
+.scores i { height: 10px; background: linear-gradient(#a3abb3, #a3abb3) 0 0 / calc(100% * var(--v, 0)) 100% no-repeat #e4e7ea; }
+.scores output { min-width: 30px; text-align: right; }
+.scores :nth-last-child(-n+3) { color: #2b2f33; font-weight: 600; }
+.scores i:nth-last-child(2) { background-image: linear-gradient(#1f5f8b, #1f5f8b); }
+#completion .hint, #cameras .hint { max-width: none; margin: 10px 0 0; font-size: 14px; line-height: 1.4; }
+.still .search, .still .search + .hint { display: none; }
+#cameras { margin-top: 32px; font-size: 14px; }
+#cameras .two { gap: 10px; margin: 10px 0 0; }
+#cameras figcaption b { color: #2b2f33; font-weight: 600; }
 
 /* Text beside a picture. */
 .beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 44px; }
@@ -187,13 +208,20 @@ footer { margin-top: 52px; padding: 24px 20px 32px; background: #f4f5f6; color: 
   .maps figure:nth-child(-n+2) output { display: none; }
   #grasp-map .hint { margin-top: 8px; font-size: 13px; }
   .steps { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-bottom: 50px; }
+  .search { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
+  .sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .search canvas { height: 72px; }
+  #completion .hint, #cameras .hint { font-size: 13px; }
+  #cameras .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #cameras .turn { aspect-ratio: 1; }
+  #cameras .sets { gap: 15px; }
   .steps button { gap: 6px; align-content: start; padding: 7px 8px; box-shadow: inset 0 3px transparent; font-size: 14px; }
   .steps button[aria-pressed=true] { box-shadow: inset 0 3px #1f5f8b; }
   .steps b, .steps strong { margin: 0; font-size: 13.5px; line-height: 1.25; }
-  .steps em, .steps output { display: none; }
+  .steps em { display: none; }
+  .tried { position: absolute; left: 0; bottom: 24px; display: block; margin: 0; font-size: 14px; line-height: 1.5; }
   .steps button[aria-pressed=true] span { position: static; }
-  .steps button[aria-pressed=true] em, .steps button[aria-pressed=true] output { position: absolute; left: 0; bottom: 24px; display: block; margin: 0; font-size: 14px; line-height: 1.5; white-space: nowrap; }
-  .steps button[aria-pressed=true] output { bottom: 2px; }
+  .steps button[aria-pressed=true] em { position: absolute; left: 0; bottom: 24px; display: block; margin: 0; font-size: 14px; line-height: 1.5; white-space: nowrap; }
   .steps button[data-step]:nth-child(2)[aria-pressed=true] em { bottom: 2px; }
   .cue { font-size: 13.5px; bottom: 8px; }
   .bars { grid-template-columns: 82px repeat(var(--n), minmax(0, 1fr)); column-gap: 7px; font-size: 12.5px; }
