@@ -54,7 +54,7 @@
 
 // The measured surface in the colors of the image, and grasps as grippers. Turns slowly until the reader takes over; a side seen from behind is not drawn.
 function scene3d(root, canvas, both = {turn: [.38, .12], sway: !matchMedia("(prefers-reduced-motion: reduce)").matches, zero: performance.now(), views: []}) {
-  const gl = canvas.getContext("webgl", {antialias: true, alpha: false}); if (!gl) { root.classList.add("flat"); return null; }
+  const gl = canvas.getContext("webgl", {antialias: true, alpha: false}); if (!gl) { root.classList.add("flat"); return null; } gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const n = Math.hypot(...a); return a.map(x => x / n); };
   const program = (vertex, fragment) => { const p = gl.createProgram(), at = {}; [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(([type, text]) => { const s = gl.createShader(type); gl.shaderSource(s, "precision highp float;" + text); gl.compileShader(s); gl.attachShader(p, s); }); ["p", "q"].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); return {p, at: n => at[n] = at[n] || gl.getUniformLocation(p, n)}; };
   const surface = program("attribute vec3 p; attribute vec2 q; uniform mat4 view; varying vec2 c; void main() { c = q; gl_Position = view * vec4(p, 1.); }", "varying vec2 c; uniform sampler2D image; void main() { gl_FragColor = vec4(texture2D(image, c).rgb, 1.); }");
@@ -91,7 +91,7 @@ function scene3d(root, canvas, both = {turn: [.38, .12], sway: !matchMedia("(pre
   const swing = now => both.sway ? .25 * Math.sin((now - both.zero) / 2600) : 0;
   function draw(now) {
     const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k); if (!w) return; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    gl.viewport(0, 0, w, h); gl.clearColor(.957, .961, .965, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!part || !part.ready) return;
+    gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!part || !part.ready) return;
     const [view, eye] = camera(both.turn[0] + swing(now), both.turn[1], w / h), attribute = (i, b, n, stride = 0, offset = 0) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, offset); };
     gl.enable(gl.DEPTH_TEST);
     if (part.dots) { gl.useProgram(cloud.p); gl.uniformMatrix4fv(cloud.at("view"), false, view); gl.uniform1f(cloud.at("size"), part.size * part.zoom * .9 * Math.min(1, w / h * .72) * h / 2); gl.bindTexture(gl.TEXTURE_2D, part.image); attribute(0, part.p, 3); attribute(1, part.q, 3); gl.drawArrays(gl.POINTS, 0, part.dots); }
