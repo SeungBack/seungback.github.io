@@ -123,10 +123,7 @@
       </div>
       <figure><img src="static/images/robot.webp" alt="Robot arm with a wrist camera and a gripper, a black pick bin, and a green place bin" loading="lazy" width="1000" height="1029"></figure>
     </div>
-    <div class="wide replay film" id="comparison">
-      <div class="bar"><div class="sets" role="group" aria-label="Object set"><button type="button" data-set="household" aria-pressed="true">Household<span> objects</span></button><button type="button" data-set="adversarial" aria-pressed="false">Adversarial<span> objects</span></button></div></div>
-      <figure><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/compare_household.webp" src="static/videos/compare_household.mp4" aria-label="FoundGrasp, AnyGrasp, GFLA, and RNGNet side by side"></video><figcaption>Excerpts of one of the ten episodes per set. The initial arrangement differs between the methods.</figcaption></figure>
-    </div>
+    <figure class="pile"><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/pile30.webp" src="static/videos/pile30.mp4" aria-label="FoundGrasp removes objects from a pile of thirty"></video><figcaption>First seven attempts on a pile of thirty household objects; the evaluation uses piles of ten (3×, end at 1×)</figcaption></figure>
     <div class="wide bars" style="--n:4">
       <div></div><div class="head"><img src="static/images/household.webp" alt="Household objects" loading="lazy" width="800" height="588"><b>Household</b><span>30 objects</span></div><div class="head"><img src="static/images/industrial.webp" alt="Industrial objects" loading="lazy" width="800" height="588"><b>Industrial</b><span>30 objects</span></div><div class="head"><img src="static/images/adversarial.webp" alt="Adversarial objects" loading="lazy" width="800" height="588"><b>Adversarial</b><span>62 objects</span></div><div class="head"><b>Mean</b><span>three sets</span></div>
       <div class="name">RNGNet</div><div class="cell"><i style="--v:0.679">67.9</i><i style="--v:0.960">96.0</i></div><div class="cell"><i style="--v:0.468">46.8</i><i style="--v:0.760">76.0</i></div><div class="cell"><i style="--v:0.532">53.2</i><i style="--v:0.820">82.0</i></div><div class="cell"><i style="--v:0.560">56.0</i><i style="--v:0.847">84.7</i></div>
@@ -135,10 +132,6 @@
       <div class="name ours">FoundGrasp (ours)</div><div class="cell ours"><i style="--v:0.798">79.8</i><i style="--v:0.990">99.0</i></div><div class="cell ours"><i style="--v:0.692">69.2</i><i style="--v:0.980">98.0</i></div><div class="cell ours"><i style="--v:0.626">62.6</i><i style="--v:0.920">92.0</i></div><div class="cell ours"><i style="--v:0.706">70.6</i><i style="--v:0.963">96.3</i></div>
     </div>
     <p class="wide key"><span style="--c:#1f5f8b">Grasp success rate (%), the percentage of successful attempts</span> <span style="--c:#9fc0d8">Declutter rate (%), the percentage of removed objects</span></p>
-    <div class="wide shorts">
-      <figure><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/pile30.webp" src="static/videos/pile30.mp4" aria-label="FoundGrasp removes objects from a pile of thirty"></video><figcaption>First seven attempts on a pile of thirty household objects (3×, part of the last attempt at 1×)</figcaption></figure>
-      <figure><video class="auto" muted loop playsinline controls preload="none" width="1280" height="720" poster="static/videos/lion.webp" src="static/videos/lion.mp4" aria-label="FoundGrasp grasps a lion figurine"></video><figcaption>A lion figurine, the last object of a household pile (1×)</figcaption></figure>
-    </div>
 
     <h3 style="margin-top: 72px">Unseen sensor and dataset</h3>
     <p class="point">FoundGrasp achieves the highest average precision (AP) of the eight evaluated methods.</p>
