@@ -2,7 +2,7 @@
 // While the reader does not point at the picture, a hand points at one object after the other.
 (() => {
   const root = document.getElementById("grasp-map"), $ = s => root.querySelector(s), space = scene3d(root, root.querySelector(".turn canvas")), canvas = $(".picture canvas"), c = canvas.getContext("2d"), all = $("input"), count = $(".count"), hand = $(".hand"), file = p => (window.FILES || {})[p] || p;
-  const out = Object.fromEntries([...root.querySelectorAll("output")].map(o => [o.dataset.value, o])), dots = root.querySelectorAll(".dot"), images = [...root.querySelectorAll("[data-map]")], scenes = [...root.querySelectorAll("[data-scene]")];
+  const out = Object.fromEntries([...root.querySelectorAll("output")].map(o => [o.dataset.value, o])), dots = root.querySelectorAll(".dot"), bars = Object.fromEntries([...root.querySelectorAll("[data-scale]")].map(b => [b.dataset.scale, b])), images = [...root.querySelectorAll("[data-map]")], scenes = [...root.querySelectorAll("[data-scene]")];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, loaded = {};
   let m, v, pixel, token = 0, touched = false, visible = false, step = 0, from, began = 0, running = false, timer = 0;
 
@@ -22,8 +22,8 @@
     if (z) {
       const p = [(x - m.K[2]) * z / m.K[0], (y - m.K[3]) * z / m.K[1], z], a = vector(1), g = vector(4), d = q[7] / 1e4, w = q[8] / 1e4;
       if (!all.checked) { const l = grip(p, a, g, w, d, -.03, -.075); l.forEach(e => line(e, "#20252b", 13 * s)); l.forEach(e => line(e, "#fff", 10.5 * s)); l.forEach(e => line(e, `rgb(${shade(q[9] / 1e4).map(e => Math.round(255 * e))})`, 7 * s)); }
-      out.approach.textContent = a.map(e => e.toFixed(2)).join(", "); out.gripper.textContent = g.map(e => e.toFixed(2)).join(", "); out.depth.textContent = Math.round(d * 1e3) + " mm"; out.width.textContent = Math.round(w * 1e3) + " mm"; out.score.textContent = (q[9] / 1e4).toFixed(2);
-    } else Object.values(out).forEach(o => o.textContent = "–");
+      out.approach.textContent = a.map(e => e.toFixed(2)).join(", "); out.gripper.textContent = g.map(e => e.toFixed(2)).join(", "); out.depth.textContent = Math.round(d * 1e3) + " mm"; out.width.textContent = Math.round(w * 1e3) + " mm"; out.score.textContent = (q[9] / 1e4).toFixed(2); [[bars.depth, d / .05], [bars.width, w / .1], [bars.score, q[9] / 1e4]].forEach(([b, e]) => b.style.setProperty("--v", Math.max(0, Math.min(1, e))));      // the value on the color bar of its map
+    } else Object.values(out).forEach(o => o.textContent = "–"); root.classList.toggle("none", !z);
     if (space) space.grasps(all.checked ? m.final.map((f, i) => ({w: f[0], d: f[1], a: [f[2], f[5], f[8]], g: [f[3], f[6], f[9]], p: f.slice(11), ok: m.success[i]})) : z ? [{w: q[8] / 1e4, d: q[7] / 1e4, a: vector(1), g: vector(4), p: [(x - m.K[2]) * z / m.K[0], (y - m.K[3]) * z / m.K[1], z], color: shade(q[9] / 1e4), point: true}] : []);
     if (!all.checked) { c.beginPath(); c.arc((col + .5) * m.step * k, (row + .5) * m.step * k, 5.5 * s, 0, 7); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = "#20252b"; c.lineWidth = 3 * s; c.stroke(); }
   }

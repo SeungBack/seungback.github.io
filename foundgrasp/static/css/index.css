@@ -117,6 +117,19 @@ h4 span { margin-right: 8px; color: #1f5f8b; }
 .pointing:not(.all) .hand { opacity: 1; }
 .steps { display: grid; gap: 8px; }
 .maps img { mix-blend-mode: multiply; }
+/* Color keys of the maps, as in Figure 3 of the paper: a disk for the directions, a bar with the value of the selected pixel for the others. */
+.scale { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin-top: 7px; padding: 0 3px; color: #5c6670; font-size: 12.5px; line-height: 9px; white-space: nowrap; }
+.scale i { position: relative; flex: 1; height: 9px; background: linear-gradient(90deg, #440154, #472d7b, #3b528b, #2c728e, #21918d, #28ae80, #5ec962, #addc30, #fde725); }
+.scale i::after { content: ""; position: absolute; left: calc(100% * var(--v, 0)); top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #20252b; box-shadow: 0 0 0 1.5px #fff; visibility: hidden; }
+.ready:not(.none) .scale i::after { visibility: visible; }
+.frame { align-items: center; margin-top: 2px; }
+.frame span { line-height: 1.15; text-align: right; }
+.frame svg { flex: none; height: 56px; }
+.frame path { fill: none; stroke: #2b2f33; stroke-width: 1.1; }
+.frame .head { fill: #2b2f33; stroke: none; }
+.frame text { fill: #2b2f33; font-size: 12.5px; font-style: italic; }
+.ramp { display: flex; align-items: center; gap: 5px; }
+.ramp i { width: 48px; height: 8px; background: linear-gradient(90deg, #e4e9ee, #1f5f8b); }
 .maps figcaption { margin: 4px 0 0; font-size: 14px; line-height: 1.3; }
 output { display: block; color: #2b2f33; font-variant-numeric: tabular-nums; }
 .maps output { font-size: 16px; font-weight: 600; white-space: nowrap; }
@@ -232,6 +245,11 @@ footer { margin-top: 52px; padding: 24px 20px 32px; background: #f4f5f6; color: 
   .maps output { font-size: 13px; }
   .represent { margin-bottom: 14px; }
   .maps figure:nth-child(-n+2) output { display: none; }
+  .scale { flex-wrap: wrap; justify-content: space-between; gap: 6px 0; margin-top: 6px; font-size: 10.5px; }
+  .scale i { order: -1; flex: 0 0 100%; }
+  .frame { justify-content: center; margin-top: 2px; }
+  .frame span { display: none; }
+  .frame svg { height: 46px; }
   #grasp-map .hint { margin-top: 8px; font-size: 13px; }
   .steps { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-bottom: 50px; }
   .search { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
